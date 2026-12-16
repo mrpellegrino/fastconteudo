@@ -107,3 +107,25 @@ mantém seu contrato.
   exigiriam uma fonte na próxima edição. Os 100 documentos e os bytes das
   92 imagens permaneceram íntegros. O painel abriu as 100 prévias sem
   disparar verificações automáticas.
+
+## Conectar a IA com uma mensagem em 16/12/2026
+
+No painel, o operador escolhe o site, dá um nome ao acesso, define prazo
+e permissão e copia uma instrução privada. O link de 15 minutos pode ser
+lido várias vezes e ativado uma vez. O FastConteúdo fornece o guia do
+cliente e o transporte MCP remoto. O adaptador stdio permanece disponível
+para as rotinas com token manual.
+
+- Chrome testou o fluxo completo em desenvolvimento e no painel compilado
+  sob o prefixo do proxy. Os ensaios incluíram troca de site, cópia, ocultação
+  do link, seleção de permissões e revogação independente.
+- A integração HTTP conferiu a ativação concorrente, expiração, reinício,
+  ausência de segredos em claro no cadastro e bloqueio de alterações em leitura.
+  O SDK confirmou nove ferramentas na consulta e 15 na edição.
+- Um agente com perfil Codex descartável conseguiu registrar o servidor e
+  confirmar o site com get_site_config, preservando a entrada anterior.
+  Após dúvidas de interpretação no ensaio, o guia passou a incluir os
+  caminhos exatos de ativação e conexão. O teste do SDK consome esses
+  caminhos diretamente na raiz e sob /fastconteudo/.
+- Build, lint, testes e validação da configuração Compose foram executados
+  localmente. O ensaio de aplicação usou Node com dados temporários.

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="790" viewBox="0 0 1120 790" role="img" aria-labelledby="title desc">
   <title id="title">FastConteúdo, do rascunho ao blog</title>
-  <desc id="desc">O operador entra com usuário e senha no painel para emitir as credenciais. O Codex publica com o token MCP do site. O servidor NestJS persiste documentos e registros de sites no volume, junto com as imagens. Cada blog usa seu Client ID e Client Secret no servidor para consultar os posts publicados. As imagens têm URLs públicas. O GitHub e o Dokploy atualizam o software.</desc>
+  <desc id="desc">O operador entra com usuário e senha no painel para emitir as credenciais. O assistente conecta por MCP remoto ou adaptador local. O servidor NestJS persiste documentos e registros de sites no volume, junto com as imagens. Cada blog usa seu Client ID e Client Secret no servidor para consultar os posts publicados. As imagens têm URLs públicas. O GitHub e o Dokploy atualizam o software.</desc>
   <defs>
     <style>
       text { font-family: "Segoe UI", Arial, sans-serif; fill: #163e36; }
@@ -26,16 +26,16 @@
   <g class="icon" transform="translate(60 92)">
     <rect width="35" height="29" rx="6"/><path d="m8 9 6 5-6 5m11 0h7"/>
   </g>
-  <text x="110" y="116" class="name">Codex</text>
+  <text x="110" y="116" class="name">Assistente</text>
   <text x="60" y="153" class="detail">Tarefa manual ou diária</text>
   <path d="M308 125H399" class="line" marker-end="url(#arrow)"/>
-  <text x="355" y="112" text-anchor="middle" class="note">stdio</text>
+  <text x="355" y="112" text-anchor="middle" class="note">MCP</text>
   <rect x="408" y="67" width="330" height="114" rx="16" class="card"/>
   <g class="icon" transform="translate(432 91)">
     <path d="M11 1v10M23 1v10M5 11h24v4a12 12 0 0 1-24 0zM17 27v6"/>
   </g>
-  <text x="480" y="116" class="name">Adaptador MCP</text>
-  <text x="432" y="153" class="detail">Node.js na máquina do Codex</text>
+  <text x="480" y="116" class="name">Conexão MCP</text>
+  <text x="432" y="153" class="detail">HTTP remoto ou stdio local</text>
   <rect x="770" y="67" width="312" height="114" rx="16" class="card"/>
   <g class="icon" transform="translate(793 92)">
     <rect width="35" height="29" rx="5"/><path d="M0 9h35M12 9v20M18 16h10M18 22h6"/>
@@ -44,7 +44,7 @@
   <text x="793" y="153" class="detail">Sites, chaves e publicação</text>
   <path d="M926 182V242" class="line" marker-end="url(#arrow)"/>
   <path d="M573 182V242" class="line" marker-end="url(#arrow)"/>
-  <text x="588" y="217" class="note">Token MCP do site</text>
+  <text x="588" y="217" class="note">Acesso por site</text>
   <text x="940" y="217" class="note">Usuário e senha</text>
 
   <rect x="38" y="250" width="1044" height="177" rx="19" fill="#123e35"/>
@@ -86,7 +86,7 @@
     <ellipse cx="15" cy="6" rx="15" ry="6"/><path d="M0 6v22c0 8 30 8 30 0V6M0 17c0 8 30 8 30 0"/>
   </g>
   <text x="110" y="604" class="name">lowdb</text>
-  <text x="64" y="641" class="mono">posts.json · sites.json</text>
+  <text x="64" y="641" class="mono">Posts, sites e conexões</text>
   <g class="icon" transform="translate(382 579)">
     <rect width="34" height="29" rx="5"/><circle cx="24" cy="9" r="3"/><path d="m1 23 10-11 9 10 6-5 8 8"/>
   </g>

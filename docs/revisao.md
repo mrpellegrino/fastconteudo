@@ -59,3 +59,16 @@ símbolos e repetições excessivas de frases. A proporção da imagem usa as
 dimensões de exibição conforme a orientação EXIF e preserva os bytes
 originais. Os testes de regressão estão em
 [quality.mjs](../backend/test/quality.mjs).
+
+## Conexão de IA por instrução em 16/12/2026
+
+Revisão independente sobre a base `bd85859`. As regras de acesso das
+consultas passaram para a política central, a verificação de Origin
+ficou no middleware do MCP e cada ação de gestão recebeu seu caso de uso.
+O [registro de persistência](../backend/migrations/005-mcp-connections.md)
+descreve os cuidados de backup e reversão.
+
+O ensaio de revisão confirmou o limite do convite, um resgate em dez
+tentativas simultâneas, recusa de troca de site, reversão de uma falha
+simulada de escrita e revogação. O [teste de transporte](../mcp/test/http.mjs)
+exercita o cliente real do SDK com os caminhos fornecidos ao agente.

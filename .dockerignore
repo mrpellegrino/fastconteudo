@@ -1,4 +1,9 @@
 **
+!mcp/
+mcp/**
+!mcp/package*.json
+!mcp/src/
+!mcp/src/**
 !backend/
 !frontend/
 backend/**

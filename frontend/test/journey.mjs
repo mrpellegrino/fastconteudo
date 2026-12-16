@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { withPanel } from './panel-session.mjs';
 import { checkSiteManagement } from './site-management.mjs';
+import { checkClientSetup } from './connect-client.mjs';
 
 async function seedEditorial(page, base, token) {
   async function send(path, method, body) {
@@ -408,6 +409,7 @@ async function checkMountedPanel(page, base, login) {
   assert.equal(await page.getByRole('dialog').getByLabel('URL do FastConteúdo', { exact: true }).inputValue(), mount + '/');
   assert.equal(await page.getByRole('dialog').getByLabel('URL dos posts', { exact: true }).inputValue(), mount + '/api/v1/posts');
   await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await checkClientSetup(page, mount, checkWidths);
   await page.getByRole('button', { name: 'BiddingHand' }).click();
   const card = page.locator('.post-card').filter({ hasText: 'Como organizar pedidos?' });
   await card.getByRole('img', { name: 'Miniatura de teste' }).evaluate(image => image.decode());
@@ -469,3 +471,9 @@ test('Painel: saúde, publicação, prévia de três formatos e responsividade',
     }
   });
 });
+
+if (process.env.FASTCONTEUDO_TEST_SAME_ORIGIN !== '1') {
+  test('Conectar a IA por instrução na API local', async () => {
+    await withPanel(({ page, base }) => checkClientSetup(page, base, checkWidths));
+  });
+}

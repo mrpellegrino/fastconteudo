@@ -82,7 +82,7 @@ export const blockHints = {
   faq: 'Até 20 pares de pergunta e resposta.',
   cta: 'Link de ação com texto claro e destino HTTPS verificado.',
   image:
-    'Imagem interna. Copie url, width e height de upload_image para image. Até 12 imagens internas por artigo.',
+    'Imagem interna. Copie url, width e height de uma mídia existente para image. Até 12 imagens internas por artigo.',
 };
 
 const pkSlug = 'exemplo-conferir-escala-oficina';

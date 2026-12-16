@@ -5,6 +5,7 @@ import { actionLabel } from '../utils/sites'
 import type { Action, Credential, IssueResult, ManagerView, Site } from '../utils/types'
 
 export interface ManagerProps {
+  initialMode: 'manage' | 'connect'
   token: string
   sites: Site[]
   current: string
@@ -13,9 +14,9 @@ export interface ManagerProps {
   onClose: () => void
 }
 
-export function useSiteManager({ token, sites, current, onUpdate, onSessionExpired }: ManagerProps) {
+export function useSiteManager({ initialMode, token, sites, current, onUpdate, onSessionExpired }: ManagerProps) {
   const [id, setId] = useState(current)
-  const [view, setView] = useState<ManagerView>({ mode: current ? 'manage' : 'create' })
+  const [view, setView] = useState<ManagerView>({ mode: current ? initialMode : 'create' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -30,7 +31,7 @@ export function useSiteManager({ token, sites, current, onUpdate, onSessionExpir
 
   function select(value: string) {
     setId(value)
-    show({ mode: 'manage' })
+    show({ mode: view.mode === 'connect' ? 'connect' : 'manage' })
   }
 
   async function run(task: () => Promise<void>) {
@@ -85,5 +86,5 @@ export function useSiteManager({ token, sites, current, onUpdate, onSessionExpir
     })
   }
 
-  return { site, view, busy, error, notice, show, select, save, ask, confirm }
+  return { site, view, busy, error, notice, show, select, save, ask, confirm, run }
 }

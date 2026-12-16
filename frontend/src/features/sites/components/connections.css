@@ -1,0 +1,63 @@
+.connect-start, .connection-actions, .connection-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.connect-start div, .connection-fields label:first-child { flex: 1 1 230px; }
+.connection-fields label:last-child { flex: 1 1 156px; }
+.connection-fields label, .connection-actions h3 { margin: 0; }
+.connection-fields select {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  padding: 11px 12px;
+  color: #263d30;
+  background: #fff;
+  border: 1px solid #cdd5c9;
+  border-radius: 6px;
+  font: inherit;
+  min-height: 47px;
+}
+.connection-fields select:focus-visible { outline: 2px solid #287054; }
+.connection-form fieldset {
+  margin: 18px 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.connection-form legend { padding: 0; font-size: 14px; font-weight: 600; color: #465342; }
+.connection-form fieldset label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px;
+  border: 1px solid #cdd5c9;
+  border-radius: 8px;
+  margin: 8px 0 0;
+  cursor: pointer;
+}
+.connection-form fieldset label:has(:checked) { border-color: #287054; background: #edf3eb; }
+.connection-form input[type="radio"] {
+  accent-color: #174d3c;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 2px 0;
+}
+.connections small { display: block; font-size: 13px; font-weight: 400; line-height: 1.5; color: #46574e; }
+.connection-invite { margin-top: 18px; }
+.connection-invite .site-actions { margin-top: 16px; justify-content: flex-start; }
+.connection-invite > button { margin-top: 14px; }
+.connections > .connection-actions { border-top: 1px solid #d9dfd3; margin-top: 22px; padding-top: 14px; }
+.connections ul { list-style: none; padding: 0; margin: 12px 0 0; }
+.connections .site-access h3 { flex-wrap: wrap; }
+.confirm-connection { grid-column: 1 / -1; }
+.confirm-connection .site-actions { margin-top: 8px; }
+@media (max-width: 680px) {
+  .connection-fields select, .connection-invite textarea { font-size: 16px; min-height: 50px; }
+  .connections .site-danger { justify-self: start; }
+  .connection-form button { width: 100%; }
+}

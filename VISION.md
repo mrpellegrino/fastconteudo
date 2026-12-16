@@ -21,7 +21,7 @@ Compromissos: leitura autenticada apenas de publicados, separação por site, sl
 dados e imagens persistidos fora do código e preservados em reinícios.
 
 Cada instância atende um operador com vários sites, API, painel e adaptador MCP.
-O token MCP permite delegar as tarefas editoriais de um único site. O operador
+O operador pode conectar a IA por uma instrução privada de uso único, com acesso por site, prazo e revogação individual. O token MCP manual permanece disponível para automações locais. O operador
 entra com usuário e senha para administrar os cadastros e as credenciais. As imagens têm endereços públicos.
 O servidor não agenda tarefas nem migra blogs automaticamente. Quem hospeda
 define domínio, retenção de backups e automações. Reavaliar a persistência

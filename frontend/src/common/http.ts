@@ -27,9 +27,10 @@ export class HttpError extends Error {
   }
 }
 
-export async function request<T>(path: string, token: string, method = 'GET', body?: unknown): Promise<T> {
+export async function request<T>(path: string, token: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch(`${apiUrl}${path}`, {
     method,
+    signal,
     mode: import.meta.env.PROD ? 'same-origin' : 'cors',
     redirect: 'error',
     cache: 'no-store',

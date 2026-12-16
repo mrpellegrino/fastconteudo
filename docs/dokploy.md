@@ -2,7 +2,7 @@
 
 Crie um fork de [mrpellegrino/fastconteudo](https://github.com/mrpellegrino/fastconteudo)
 para controlar as versões que chegam ao seu servidor. A aplicação serve o painel e a
-API na mesma origem. O MCP roda no computador do assistente. Os sites, textos e imagens
+API na mesma origem. O contêiner inclui o MCP remoto. O adaptador stdio continua disponível no computador do assistente. Os sites, textos e imagens
 ficam em um volume persistente do seu servidor.
 
 ## Configuração da aplicação
@@ -17,7 +17,7 @@ Crie uma **Application** e confira as opções antes do primeiro deploy.
 | Build Path | `/` (raiz do repositório) |
 | Build Type | Dockerfile |
 | Dockerfile Path | `Dockerfile` |
-| Docker Context Path | `.` (raiz, com backend e frontend) |
+| Docker Context Path | `.` (raiz, com backend, frontend e mcp) |
 | Build Stage | Deixar vazio para usar a etapa final |
 | Porta interna do domínio | `3410` com HTTPS no proxy |
 | Verificação de saúde | `GET /health` recebe HTTP 200 e `{"status":"ok"}` |
@@ -61,7 +61,7 @@ Mantenha o login fora do Git, dos argumentos de build, do MCP e dos blogs.
   servidores sem o cabeçalho `Origin`.
 - O Dockerfile define `PORT=3410`, `HOST=0.0.0.0`, `DATA_DIR=/data` e
   `FRONTEND_DIR=/app/frontend`. Mantenha esses valores. O diretório persistente
-  guarda `sites.json`, `posts.json` e `media/`.
+  guarda `sites.json`, `posts.json`, [`mcp-connections.json`](../backend/migrations/005-mcp-connections.md) quando presente e `media/`.
 
 ## Atualizar uma instalação existente
 
@@ -97,7 +97,7 @@ Teste a nova versão com uma cópia isolada do volume.
 4. Confira o **Auto Deploy** para a branch `main`. O [provedor GitHub do Dokploy](https://docs.dokploy.com/docs/core/auto-deploy)
    permite disparar o deploy em pushes para a branch configurada. O projeto usa essa
    integração direta. Para revisar as mudanças antes do deploy, trabalhe em outra branch.
-5. Configure a URL base HTTPS, o ID editorial e o token MCP do site no [adaptador MCP](como-usar.md#conectar-o-codex-por-mcp).
+5. Use [Conectar minha IA](como-usar.md#conectar-minha-ia) para o acesso remoto. O proxy precisa encaminhar o prefixo e o cabeçalho de autorização das rotas `/mcp`, incluindo `/mcp/agent/`. Para o modo local, configure a URL base HTTPS, o ID editorial e o token MCP do site no [adaptador MCP](como-usar.md#conectar-o-codex-por-mcp).
    Os sites devem buscar os posts em tempo de execução. Os envios pelo MCP não fazem push.
 6. Abra o [blog de demonstração local](como-usar.md#rodar-o-blog-de-demonstração)
    com a URL do servidor e o par do site para conferir os publicados antes de conectar o site real.
@@ -109,7 +109,7 @@ Pare o único escritor e faça uma cópia consistente de **todo** o volume, incl
 o login em `/data/.env`. Guarde a revisão da aplicação correspondente e valide a
 restauração em um volume separado. Confira os cadastros, os acessos, os textos
 e os hashes das capas. Restaurar `sites.json` antigo também restaura o estado das
-credenciais daquele momento. Renove as chaves afetadas antes de reabrir o acesso.
+credenciais daquele momento. O mesmo vale para as conexões de IA restauradas. Renove as chaves afetadas antes de reabrir o acesso.
 
 Para voltar à versão anterior, pare a API e preserve as gravações posteriores à
 migração. Restaure um backup em volume separado, o commit e as configurações

@@ -7,7 +7,7 @@ import { PostCard } from '../components/PostCard'
 export function ContentScreen() {
   const model = useContent()
   const password = useRef<HTMLInputElement>(null)
-  const [managing, setManaging] = useState(false)
+  const [manager, setManager] = useState<'manage' | 'connect' | null>(null)
   const { busy, list, page } = model
 
   return <div className="shell">
@@ -44,16 +44,17 @@ export function ContentScreen() {
               onClick={() => model.changeSite(site.id)}>{site.name}</button>)}
           </nav>
           <div className="site-actions">
-            <button className="quiet" aria-haspopup="dialog" disabled={busy} onClick={() => setManaging(true)}>Gerenciar sites</button>
+            {model.site && <button aria-haspopup="dialog" disabled={busy} onClick={() => setManager('connect')}>Conectar minha IA</button>}
+            <button className="quiet" aria-haspopup="dialog" disabled={busy} onClick={() => setManager('manage')}>Gerenciar sites</button>
             <button className="quiet" disabled={busy} onClick={model.logout}>Sair</button>
           </div>
         </div>
-        {managing && <SiteManager token={model.token} sites={model.sites} current={model.site}
+        {manager && <SiteManager initialMode={manager} token={model.token} sites={model.sites} current={model.site}
           onSessionExpired={error => {
-            setManaging(false)
+            setManager(null)
             model.expireSession(error)
           }}
-          onUpdate={model.updateSite} onClose={() => setManaging(false)} />}
+          onUpdate={model.updateSite} onClose={() => setManager(null)} />}
         {model.error && <div className="alert error" role="alert">{model.error}</div>}
         {model.notice && <div className="alert" role="status">{model.notice}</div>}
         {model.site ? <div className="workspace">

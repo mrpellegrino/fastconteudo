@@ -51,6 +51,41 @@ async function bootstrap() {
     }),
     express.json({ limit: '8kb' }),
   );
+  app.use(
+    '/mcp',
+    (
+      req: express.Request,
+      res: express.Response,
+      next: express.NextFunction,
+    ) => {
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('Referrer-Policy', 'no-referrer');
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+      if (req.method === 'POST' && req.headers.origin !== undefined) {
+        res
+          .status(403)
+          .json({ message: 'Use o cliente MCP fora do navegador.' });
+        return;
+      }
+      next();
+    },
+    rateLimit({
+      windowMs: 60000,
+      limit: 180,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+    }),
+  );
+  app.use(
+    '/mcp/agent',
+    rateLimit({
+      windowMs: 60000,
+      limit: 30,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+    }),
+    express.json({ limit: '8kb' }),
+  );
   app.use(express.json({ limit: '8mb' }));
   app.use(
     '/admin',

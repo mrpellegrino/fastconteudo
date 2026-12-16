@@ -9,6 +9,7 @@ Neste guia você vai configurar as chaves de um site, salvar um rascunho, public
 | Cadastrar um blog ou emitir, renovar e revogar chaves | [Gerenciar sites](#cadastrar-um-site-e-gerenciar-chaves) |
 | Escrever, publicar, corrigir ou retirar um post | [Usar o painel](#usar-o-painel) |
 | Ver o resultado sem alterar seu site | [Rodar o blog de demonstração](#rodar-o-blog-de-demonstração) |
+| Conectar uma nova IA por mensagem | [Conectar minha IA](#conectar-minha-ia) |
 | Orientar a IA para criar ou revisar conteúdo | [Copiar instruções no painel](#orientar-a-ia-pelo-painel) |
 | Ver por que a publicação foi bloqueada | [Verificar a qualidade no painel](#verificar-a-qualidade-no-painel) · [Corrigir pelo MCP](editorial/contrato.md#corrigir-uma-proposta-pelo-mcp) |
 | Enviar pelo assistente | [Conectar o Codex por MCP](#conectar-o-codex-por-mcp) |
@@ -28,6 +29,7 @@ No primeiro terminal, instale e inicie a API.
 git clone https://github.com/mrpellegrino/fastconteudo.git
 cd fastconteudo
 npm --prefix backend ci
+npm --prefix mcp ci
 npm --prefix frontend ci
 npm run setup
 npm --prefix backend run start:dev
@@ -88,7 +90,7 @@ O identificador editorial `meu-blog` é permanente. O FastConteúdo gera o **Cli
 ### Guardar e usar as credenciais
 
 1. Clique em **Copiar .env do site** e cole as três linhas no ambiente privado do servidor do blog. Para este tutorial, salve-as na raiz do projeto em `.env.blog`. Se o navegador bloquear a cópia, use **Mostrar Client Secret** e preencha os três valores manualmente.
-2. Se for publicar via Codex, use **Copiar Token MCP** e guarde esse valor separadamente para configurar o [adaptador MCP](#conectar-o-codex-por-mcp).
+2. Se for usar o adaptador local stdio, use **Copiar Token MCP** e guarde esse valor separadamente para configurar o [adaptador MCP](#conectar-o-codex-por-mcp).
 3. Depois de guardar os segredos, clique em **Já guardei**. O painel exibe o Client Secret e o token MCP apenas ao emiti-los. A **URL dos posts** e o Client ID continuam disponíveis para consulta.
 
 | Destino | Credenciais | Acesso |
@@ -108,6 +110,8 @@ Mantenha os segredos fora de URLs, do Git, de chats, de variáveis públicas com
 
 > [!IMPORTANT]
 > A troca vale imediatamente. Em instalações que ainda usam API Key, siga a [migração de credenciais](../backend/migrations/004-clients.md) para manter os blogs em funcionamento durante a transição.
+
+Para revogar uma IA instalada por instrução, use [Conexões do site](#prazo-e-revogação). Renovar ou revogar as chaves manuais mantém essas conexões.
 
 ## Usar o painel
 
@@ -187,9 +191,31 @@ O exemplo usa Node.js, escuta na porta 3412 do computador local, pagina dez iten
 
 Para testar outro site ou uma instalação remota, pare com `Ctrl+C`, troque as três linhas em `.env.blog` e execute o mesmo comando. Variáveis já definidas no ambiente do processo têm prioridade sobre o arquivo. Use a URL HTTPS final da instalação remota, incluindo `/fastconteudo/` se necessário.
 
+## Conectar minha IA
+
+Para configurar uma IA nova, você só precisa enviar **uma mensagem privada**. Cada conexão vale para um site e um aplicativo. O cliente deve conseguir abrir o link, fazer a ativação e salvar um servidor MCP com Streamable HTTP e autenticação Bearer. A imagem Docker inclui o servidor MCP.
+
+1. Entre no painel e clique em **Conectar minha IA**. O mesmo botão aparece em **Gerenciar sites**.
+2. Confira **Site**, dê um nome ao acesso, como “Codex da redação”, e escolha a duração de 30, 90 ou 365 dias.
+3. Mantenha **Somente leitura** para consultas a posts e rascunhos, orientação, validação e prévia. Se a IA também precisar enviar imagens, criar, editar, retirar ou publicar posts, escolha **Edição e publicação**.
+4. Clique em **Gerar instrução** e **Copiar para a IA**. Cole a mensagem inteira no chat privado do aplicativo escolhido, incluindo a parte do link após `#`. Se a cópia automática falhar, use **Mostrar instrução** e copie o texto selecionado.
+5. A IA consulta as instruções, ativa o acesso, salva a conexão em seu perfil e confere o site com `get_site_config`. Se o aplicativo pedir permissão ou precisar reiniciar, conclua essa etapa e peça à IA que confirme o site e a permissão. O teste não publica conteúdo.
+
+![Tela de conexão com site, nome, prazo e níveis de acesso](guia/conectar-ia.png)
+
+O guia orienta a configuração de [Codex](https://developers.openai.com/codex/mcp/), [Claude Code](https://code.claude.com/docs/en/mcp) e [Cursor](https://cursor.com/docs/context/mcp). Um cliente sem acesso às configurações, que aceite apenas OAuth ou que bloqueie chamadas HTTP autenticadas não conseguirá fazer a instalação por conta própria.
+
+### Prazo e revogação
+
+O link é privado, tem **uso único** e vence em **15 minutos**. Abrir as instruções não consome o acesso. A ativação troca o código por uma credencial individual. Guarde o link apenas enquanto necessário e evite compartilhá-lo em grupos, tickets, capturas de tela ou conversas públicas. Se o link se perder, expirar ou chegar à pessoa errada, revogue a conexão e gere outra.
+
+Em **Conexões do site**, clique em **Atualizar** para consultar a situação. A ativação indica que a IA resgatou a credencial. Confira também o último uso e o resultado da consulta de teste. Para cancelar um convite ou acesso, clique em **Revogar acesso** e confirme. As demais IAs, o servidor do blog e as tarefas com o token MCP manual continuam funcionando.
+
+Na conexão remota, `upload_image` recebe a imagem em base64. O envio por nome de arquivo usa o adaptador local. Depois da instalação, [envie uma pauta ao agente](#orientar-a-ia-pelo-painel) respeitando a permissão concedida.
+
 ## Orientar a IA pelo painel
 
-1. Em **Gerenciar sites**, selecione o blog. Configure o [adaptador MCP](#conectar-o-codex-por-mcp) com o token desse site.
+1. Em **Gerenciar sites**, selecione o blog. Use uma [conexão já ativada](#conectar-minha-ia) ou o [adaptador MCP local](#conectar-o-codex-por-mcp).
 2. Abra **Como orientar a IA pelo MCP** e clique em **Copiar instruções para a IA**. O texto inclui o site e o fluxo de trabalho, sem credenciais.
 3. Cole as instruções na sessão do agente e acrescente a pauta, as fontes, as imagens autorizadas e até onde ele pode avançar. O painel copia o roteiro. A tarefa roda no cliente MCP.
 4. Para testar a descoberta sem gravar, envie um pedido como este.
@@ -202,7 +228,7 @@ Para um agente sem experiência com o site, peça que leia `qualityRules` em `ge
 
 ## Conectar o Codex por MCP
 
-O adaptador MCP é um programa local que o Codex inicia para conversar com a API. Ele precisa estar instalado na máquina ou ambiente que executa a tarefa. Se você usa apenas o painel, esta etapa é opcional.
+Para configurar com uma mensagem, use [Conectar minha IA](#conectar-minha-ia). As etapas a seguir são para a instalação manual por stdio. O adaptador MCP é um programa local que o Codex inicia para conversar com a API. Ele precisa estar instalado na máquina ou ambiente que executa a tarefa. Se você usa apenas o painel, esta etapa é opcional.
 
 ### 1. Preparar o adaptador
 
@@ -279,6 +305,8 @@ O Radar permite experimentar um documento estruturado sem preparar uma imagem ou
 > Use somente fastconteudo-local. Peça um modelo pontok-radar-v1 com get_post_template no site pontok. Teste o campo template com validate_post e preview_post. Mostre o texto, canPublish e a correção sugerida para o erro placeholder_url em quality.issues. Não grave nem publique.
 
 ### Imagens e legendas
+
+Na conexão remota com permissão de edição, peça à IA para enviar o arquivo autorizado em base64 puro pelo campo `base64` de `upload_image`. A mídia fica pública a partir do envio. O passo a passo com nome de arquivo abaixo usa o adaptador local.
 
 1. Separe um arquivo estático PNG, JPEG ou WebP de até 5 MiB e 25 megapixels. Para capa de artigo, use WebP em 3:2 no PontoK ou 16:9 na BiddingHand. Confira as [resoluções por formato](editorial/contrato.md#regras-de-qualidade). Use um nome simples como `capa.webp`, sem espaços ou subpastas. Coloque-o em `mcp/uploads/` na máquina do adaptador. Crie a pasta se necessário. Para usar outra pasta, defina o caminho absoluto em `FASTCONTEUDO_IMAGE_DIR`.
 2. Chame `upload_image` com `{"site":"pontok","filename":"capa.webp"}` ou o ID do blog de destino. O retorno contém `url`, `width` e `height`. O campo `url` começa com `/media/`. Preserve esse caminho relativo ao salvar.

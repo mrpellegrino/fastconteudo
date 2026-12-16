@@ -3,6 +3,7 @@ import { useSiteManager } from '../hooks/useSiteManager'
 import type { ManagerProps } from '../hooks/useSiteManager'
 import { SiteForm } from '../components/SiteForm'
 import { McpGuide } from '../components/McpGuide'
+import { McpConnections } from '../components/McpConnections'
 import { IssuedCredentials, SiteCredentials } from '../components/SiteCredentials'
 import '../components/sites.css'
 
@@ -14,7 +15,7 @@ export function SiteManager(props: ManagerProps) {
   const canClose = !busy && view.mode !== 'issued'
   const back = () => model.show({ mode: 'manage' })
   const heading = view.mode === 'confirm' ? view.label : {
-    manage: 'Gerenciar sites', edit: 'Editar site', create: 'Novo site', issued: 'Guarde suas credenciais',
+    manage: 'Gerenciar sites', connect: 'Conectar minha IA', edit: 'Editar site', create: 'Novo site', issued: 'Guarde suas credenciais',
   }[view.mode]
 
   useEffect(() => {
@@ -35,19 +36,31 @@ export function SiteManager(props: ManagerProps) {
       {canClose && <button className="quiet" onClick={() => dialog.current?.close()}>Fechar</button>}
     </div>
     {model.notice && <div className="alert" role="status">{model.notice}</div>}
-    {view.mode === 'manage' && site && <>
+    {(view.mode === 'manage' || view.mode === 'connect') && site &&
       <div className="site-picker">
         <label>Site
-          <select value={site.id} onChange={event => model.select(event.target.value)}>
+          <select value={site.id} disabled={busy} onChange={event => model.select(event.target.value)}>
             {props.sites.map(item => <option key={item.id} value={item.id}>{item.name} · {item.id}</option>)}
           </select>
         </label>
-        <button onClick={() => model.show({ mode: 'create' })}>Novo site</button>
-      </div>
+        {view.mode === 'manage'
+          ? <button onClick={() => model.show({ mode: 'create' })}>Novo site</button>
+          : <button className="quiet" disabled={busy} onClick={back}>Gerenciar sites</button>}
+      </div>}
+    {view.mode === 'connect' && site &&
+      <McpConnections key={site.id} site={site.id} token={props.token} busy={busy} run={model.run} onSessionExpired={props.onSessionExpired} />}
+    {view.mode === 'manage' && site && <>
       <div className="site-description">
-        <span>Acesso entre servidores</span>
+        <span>Configurações do site</span>
         <button className="quiet" onClick={() => model.show({ mode: 'edit' })}>Editar site</button>
       </div>
+      <section className="site-feed connect-start">
+        <div>
+          <h3>Conexões com IA</h3>
+          <p>Envie uma única instrução para configurar o MCP deste site. Gerencie cada acesso separadamente.</p>
+        </div>
+        <button onClick={() => model.show({ mode: 'connect' })}>Conectar minha IA</button>
+      </section>
       <McpGuide key={site.id} siteId={site.id} />
       <SiteCredentials site={site} ask={model.ask} />
     </>}
@@ -58,6 +71,7 @@ export function SiteManager(props: ManagerProps) {
       <p>{view.action === 'rotate'
         ? 'Os segredos aparecem uma única vez. As credenciais substituídas param de funcionar imediatamente. Atualize as integrações que as utilizam.'
         : 'As integrações afetadas perdem acesso imediatamente. Para recuperar o acesso, gere novas credenciais.'}</p>
+      <p>As conexões feitas por instrução continuam válidas. Para revogar uma delas, abra “Conectar minha IA”.</p>
       <div className="site-actions">
         <button disabled={busy} className="quiet" onClick={back}>Cancelar</button>
         <button disabled={busy} onClick={model.confirm}>Confirmar</button>

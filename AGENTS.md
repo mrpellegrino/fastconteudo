@@ -9,7 +9,7 @@ com exceções documentadas em docs/decisions/001-persistencia.md.
 As duas regras manuais de envelope e erros não estão ativadas.
 
 NestJS e TypeScript estrito em backend; React/TypeScript estrito em frontend;
-MCP stdio em mcp. Ações de domínio em casos de uso; consultas em repositórios.
+MCP remoto por Streamable HTTP e local por stdio em mcp. Ações de domínio em casos de uso; consultas em repositórios.
 Uma única instância escreve no banco. Nunca execute duas APIs no mesmo DATA_DIR.
 Não versionar .env, dados, imagens dos posts, credenciais ou artefatos de build.
 Os diagramas da documentação em docs/ fazem parte do repositório.

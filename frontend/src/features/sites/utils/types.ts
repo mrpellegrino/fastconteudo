@@ -19,6 +19,31 @@ export interface IssueResult {
 }
 
 export type ManagerView =
-  | { mode: 'manage' | 'create' | 'edit' }
+  | { mode: 'manage' | 'create' | 'edit' | 'connect' }
   | { mode: 'confirm'; action: Action; key: Credential; label: string }
   | { mode: 'issued'; issued: IssueResult }
+
+export interface ConnectionInput {
+  name: string
+  access: 'read' | 'write'
+  days: 30 | 90 | 365
+}
+
+export interface Connection {
+  id: string
+  site: string
+  name: string
+  access: ConnectionInput['access']
+  createdAt: string
+  expiresAt: string
+  setupExpiresAt: string
+  activatedAt: string | null
+  lastUsedAt: string | null
+  revokedAt: string | null
+  status: 'pending' | 'active' | 'expired' | 'revoked'
+}
+
+export interface SetupLink {
+  connection: Connection
+  setupPath: string
+}

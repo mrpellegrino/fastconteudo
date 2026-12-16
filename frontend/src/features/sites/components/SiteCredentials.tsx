@@ -15,10 +15,12 @@ function AccessLine({ site, ask, kind }: Props & { kind: Credential }) {
   const active = read ? site.clientId : both ? site.clientId && site.hasSecret : site.hasSecret
   return <section className="site-access">
     <div>
-      <h3>{read ? 'Par do site' : both ? 'Ambos os acessos' : 'Token MCP'}
+      <h3>{read ? 'Par do site' : both ? 'Par do site e token MCP manual' : 'Token MCP manual'}
         {!both && <span className={active ? 'badge published' : 'badge'}>{active ? 'Ativo' : 'Inativo'}</span>}
       </h3>
-      {!both && <p>{read ? 'Client ID e Client Secret para ler os posts publicados.' : 'Envio de imagens, edição e publicação pelo Codex.'}</p>}
+      <p>{read ? 'Client ID e Client Secret para ler os posts publicados.' : both
+        ? 'Renovar ou revogar essas duas credenciais mantém as conexões de IA criadas por instrução.'
+        : 'Para automações com o adaptador local. Cada IA instalada por instrução usa um acesso próprio.'}</p>
     </div>
     <div className="site-actions">
       <button className="quiet" onClick={() => ask('rotate', kind)}>{actionLabel(site, 'rotate', kind)}</button>

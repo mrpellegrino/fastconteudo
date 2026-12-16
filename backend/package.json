@@ -13,8 +13,8 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "lint": "eslint \"src/**/*.ts\"",
-    "test": "node --test test/integration.mjs test/quality.mjs",
-    "test:integration": "node --test test/integration.mjs test/quality.mjs"
+    "test": "node --test test/integration.mjs test/quality.mjs test/connections.mjs",
+    "test:integration": "node --test test/integration.mjs test/quality.mjs test/connections.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

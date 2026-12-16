@@ -13,7 +13,8 @@ Use HTTPS fora do computador local. Envie `Content-Type: application/json` nas o
 | Cliente | Autenticação | O que permite |
 | --- | --- | --- |
 | Servidor do blog | `Authorization: Basic <base64>` com Client ID e Client Secret | Consultar apenas os posts publicados do próprio site em `/api/v1/posts` |
-| Adaptador MCP ou servidor editorial | `Authorization: Bearer <token MCP>` | Consultar rascunhos, editar, publicar, retirar e enviar imagens pelo site cadastrado |
+| Cliente MCP remoto | Bearer individual após ativação | Acesso de leitura ou edição ao site escolhido |
+| Adaptador MCP local ou servidor editorial | `Authorization: Bearer <token MCP>` | Consultar rascunhos, editar, publicar, retirar e enviar imagens pelo site cadastrado |
 | Operador | Usuário e senha no login, depois `Authorization: Bearer <token de sessão>` | Gerenciar sites, credenciais e posts de toda a instalação |
 | Visitante | Sem credencial | Consultar `GET /health` ou abrir uma imagem em `GET /media/{hash}.{extensão}` |
 
@@ -59,13 +60,30 @@ O objeto de site informa quais credenciais estão ativas.
 | Valor de `key` | Efeito em `rotate` | Efeito em `revoke` |
 | --- | --- | --- |
 | `client` | Gera outro `clientId` e `clientSecret` para leitura | Desativa a leitura pelo par |
-| `secret` | Gera outro token MCP, devolvido no campo `secret` | Desativa a publicação pelo MCP |
+| `secret` | Gera outro token MCP, devolvido no campo `secret` | Desativa o token MCP manual |
 | `both` | Renova os dois acessos | Desativa os dois acessos |
 
 A troca ou revogação vale imediatamente. A API só devolve `clientSecret` e `secret` quando os gera. Guarde os valores em um gerenciador de segredos. O arquivo `sites.json` persiste o Client ID e os hashes SHA-256 dos segredos. A listagem não recupera os segredos originais.
 
 > [!IMPORTANT]
 > Para substituir uma API Key sem interromper um blog, emita o primeiro par com `POST /admin/sites/{site}/client`. Após atualizar e validar o consumidor, chame `POST /admin/sites/{site}/revoke` com `{"key":"apiKey"}` para revogar apenas a chave antiga. A renovação ou revogação com `client` ou `both` invalida a API Key imediatamente. Veja a [migração completa](../backend/migrations/004-clients.md).
+
+## Conexões MCP por instrução
+
+O [fluxo no painel](como-usar.md#conectar-minha-ia) é independente do token MCP manual e do par do blog. A conexão está vinculada a um único site.
+
+| Método e rota | Credencial e retorno |
+| --- | --- |
+| `GET /admin/sites/{site}/connections` | Sessão administrativa. Lista `data` com nome, ID, acesso, estado, datas de criação, ativação, validade, último uso e revogação. |
+| `POST /admin/sites/{site}/connections` | Sessão administrativa. Envie `{"name":"Redação","access":"read","days":30}`. Devolve `connection` e `setupPath` relativo à base pública da instalação. |
+| `POST /admin/sites/{site}/connections/{id}/revoke` | Sessão administrativa. Invalida o convite ou token da conexão e devolve o registro atualizado. |
+| `GET /mcp/agent/{id}.md` | Guia de instalação para um convite pendente. Não devolve credenciais nem ativa o acesso. |
+| `POST /mcp/agent/{id}/activate` | Bearer com o código do fragmento privado do link. Sem corpo. Consome o código de forma atômica e entrega `token`, `site`, `access` e `expiresAt`. |
+| `POST /mcp` | Bearer com o token da conexão. [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), sem sessão persistente do protocolo. GET e DELETE retornam 405. |
+
+Use nome de 1 a 60 caracteres, `days` de 30, 90 ou 365 e `access` igual a `read` ou `write`. O prazo da conexão começa na emissão. O link de instalação é válido por 15 minutos. O fragmento após `#` permanece no cliente até a ativação. Não registre a resposta de emissão, os cabeçalhos de autorização ou a credencial de ativação em logs. Os estados possíveis são `pending`, `active`, `expired` e `revoked`. O último uso é atualizado no máximo uma vez por minuto.
+
+A permissão `read` expõe nove ferramentas de consulta, orientação, validação e prévia. A permissão `write` expõe as 15 ferramentas. As rotas editoriais da API também verificam o site e o nível de acesso a cada requisição, inclusive no acesso direto. A sessão administrativa e o token do adaptador local não autenticam o transporte remoto. As chamadas POST de ativação e MCP recusam o cabeçalho `Origin`. O envio remoto de imagens exige base64. Caminhos de arquivos do servidor não são aceitos.
 
 ## Consultar posts publicados
 

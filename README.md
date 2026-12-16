@@ -4,17 +4,17 @@ O FastConteúdo é um CMS para agentes de IA. Você escolhe o site, a pauta e o 
 
 **[Como usar o FastConteúdo · Guia passo a passo com imagens](docs/como-usar.md)**
 
-Comece pelo [cadastro de sites e emissão de chaves](docs/como-usar.md#cadastrar-um-site-e-gerenciar-chaves). Configure o [MCP](#mcp-no-codex), [copie as instruções para o agente](docs/como-usar.md#orientar-a-ia-pelo-painel) e teste com uma pauta antes de configurar uma [rotina diária no Codex](docs/como-usar.md#preparar-a-rotina-diária). Para experimentar localmente, use o [painel](docs/como-usar.md#usar-o-painel), o [blog de demonstração](docs/como-usar.md#rodar-o-blog-de-demonstração) e os [quatro exemplos](docs/como-usar.md#escolher-o-formato-e-enviar-a-capa).
+Comece pelo [cadastro de sites e emissão de chaves](docs/como-usar.md#cadastrar-um-site-e-gerenciar-chaves). [Conecte sua IA com uma mensagem](docs/como-usar.md#conectar-minha-ia), [copie as instruções para o agente](docs/como-usar.md#orientar-a-ia-pelo-painel) e teste com uma pauta antes de configurar uma [rotina diária no Codex](docs/como-usar.md#preparar-a-rotina-diária). Para experimentar localmente, use o [painel](docs/como-usar.md#usar-o-painel), o [blog de demonstração](docs/como-usar.md#rodar-o-blog-de-demonstração) e os [quatro exemplos](docs/como-usar.md#escolher-o-formato-e-enviar-a-capa).
 
 [Primeiro post](#primeiro-post) · [Dependências](#dependências) · [MCP no Codex](#mcp-no-codex) · [Referência da API](docs/api.md) · [Deploy com Dokploy](docs/dokploy.md) · [Uso do projeto](#uso-do-projeto)
 
 ## Como funciona
 
-[![O operador entra no painel com usuário e senha. O Codex publica com o token MCP de cada site. O servidor do blog usa Client ID e Client Secret para ler posts publicados. O GitHub e o Dokploy atualizam o software.](docs/fluxo.svg)](docs/fluxo.svg)
+[![O operador entra no painel com usuário e senha. A IA usa o MCP do site com a permissão escolhida. O servidor do blog usa Client ID e Client Secret para ler posts publicados. O GitHub e o Dokploy atualizam o software.](docs/fluxo.svg)](docs/fluxo.svg)
 
 1. Entre no **painel** com usuário e senha. Em **Gerenciar sites**, cadastre o blog.
 2. Clique em **Copiar .env do site**. O FastConteúdo gera um **Client ID** e um **Client Secret** exclusivos para o servidor desse blog.
-3. Guarde o **Token MCP** no ambiente do agente. Em **Gerenciar sites → Como orientar a IA pelo MCP**, clique em **Copiar instruções para a IA** e envie o texto junto com a pauta. A cópia inclui o identificador do site e preserva os segredos.
+3. Clique em **Conectar minha IA**, escolha o site e a permissão, depois clique em **Gerar instrução** e **Copiar para a IA**. Cole a mensagem no chat privado do assistente. O link de uso único vale por 15 minutos. Em **Gerenciar sites → Como orientar a IA pelo MCP**, clique em **Copiar instruções para a IA** e envie o texto junto com a pauta. Esse segundo texto guia a tarefa editorial e não contém credenciais.
 4. Para artigos estruturados e notas do Radar, a IA consulta as [regras de texto e imagem](docs/editorial/contrato.md#regras-de-qualidade), corrige os campos apontados pelo MCP e revisa a prévia. Você também pode [verificar a qualidade no painel](docs/como-usar.md#verificar-a-qualidade-no-painel).
 5. O servidor do blog consulta `GET /api/v1/posts` durante a visita. O FastConteúdo identifica o site pelo par recebido e devolve apenas as publicações dele.
 
@@ -37,7 +37,7 @@ FASTCONTEUDO_CLIENT_ID=
 FASTCONTEUDO_CLIENT_SECRET=
 ```
 
-**No Codex**, o [adaptador MCP](#mcp-no-codex) usa a URL, o identificador editorial do site e o token de publicação. A renovação do par do blog preserva esse token.
+**Na IA**, a [conexão por instrução](docs/como-usar.md#conectar-minha-ia) gera um acesso individual de leitura ou edição, revogável no painel. Para automações locais, o [adaptador MCP](#mcp-no-codex) usa a URL, o identificador editorial do site e o token de publicação. A renovação do par do blog preserva esse token.
 
 > [!IMPORTANT]
 > Instalação existente? [Faça backup e migre o acesso](docs/dokploy.md#atualizar-uma-instalação-existente) antes de trocar as credenciais. Uma instalação nova começa sem posts e traz os sites `pontok` e `biddinghand` sem credenciais.
@@ -52,6 +52,7 @@ Com Git, Node.js 24 e npm disponíveis, execute estes comandos na pasta onde des
 git clone https://github.com/mrpellegrino/fastconteudo.git
 cd fastconteudo
 npm --prefix backend ci
+npm --prefix mcp ci
 npm --prefix frontend ci
 npm run setup
 npm --prefix backend run start:dev
@@ -76,7 +77,7 @@ docker compose up -d --build
 
 Abra [http://localhost:3410](http://localhost:3410) e entre com o usuário e a senha do `.env` da raiz. O Compose publica a porta apenas no próprio computador e persiste o acervo no volume `content`. O comando `docker compose down` preserva esse volume. A opção `-v` o apaga.
 
-Se já estiver rodando o backend local, pare-o antes de usar o Compose na mesma porta. Para usar o MCP com o Compose, configure `mcp/.env` com o ID editorial e o token MCP do site e a URL `http://127.0.0.1:3410`.
+Se já estiver rodando o backend local, pare-o antes de usar o Compose na mesma porta. Para usar o adaptador local stdio com o Compose, configure `mcp/.env` com o ID editorial e o token MCP do site e a URL `http://127.0.0.1:3410`.
 
 </details>
 
@@ -106,16 +107,20 @@ Abra [o blog local](http://127.0.0.1:3412/). Retire o post do ar e recarregue a 
 | --- | --- | --- |
 | Node.js 24 e npm | Executam a API, a compilação do painel e o adaptador MCP | Desenvolvimento local e máquina do MCP. A imagem Docker já inclui o Node |
 | NestJS, Express e TypeScript | Servem a API, verificam as credenciais e validam os dados com `class-validator` e Zod | `npm --prefix backend ci` |
-| lowdb 7 e disco local | O volume guarda posts em `posts.json` e cadastros em `sites.json` | Incluídos no backend |
+| lowdb 7 e disco local | O volume guarda posts em `posts.json` e cadastros em `sites.json` e conexões em `mcp-connections.json` | Incluídos no backend |
 | Disco local, `file-type`, `sharp` e SHA-256 | Identificam e decodificam a imagem, conferem dimensões e integridade e guardam os bytes originais em `media/` | Incluídos no backend. Em produção, monte um volume persistente |
 | React e Vite | Entregam o painel e as prévias dos posts | `npm --prefix frontend ci` |
-| SDK do Model Context Protocol e Zod | Conectam um assistente compatível à API por um adaptador local via `stdio` | `npm --prefix mcp ci` se quiser usar o MCP |
+| SDK do Model Context Protocol e Zod | Oferecem Streamable HTTP para acesso remoto e `stdio` local | `npm --prefix mcp ci` ou imagem Docker |
 | Docker Compose ou Dokploy | Executam o painel e a API juntos com o [Dockerfile](Dockerfile) | Opcionais, conforme seu ambiente |
 | Playwright e Google Chrome | Exercitam o painel em navegador real | Só para os testes de interface |
 
 O backend funciona sem servidor de banco separado, Redis ou armazenamento de objetos. O lowdb carrega o banco na memória e regrava o arquivo a cada alteração. Mantenha **um único processo de API por volume** e faça backup de `posts.json`, `sites.json` e `media/` juntos.
 
 ## MCP no Codex
+
+Para uma nova conexão, use [**Conectar minha IA**](docs/como-usar.md#conectar-minha-ia). O cliente precisa poder acessar as próprias configurações e usar MCP por Streamable HTTP com Bearer. A conexão de leitura oferece nove ferramentas. Edição e publicação oferece as 15. A instalação não publica conteúdo.
+
+### Adaptador local por stdio
 
 O adaptador roda na máquina em que o Codex executa suas tarefas. Ele pode usar uma API local ou a sua instalação remota por HTTPS.
 

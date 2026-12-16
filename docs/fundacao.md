@@ -1,10 +1,9 @@
-# Fundação — contrato v4
+# Fundação — contrato v5
 
 O projeto usa Nest CLI 11, React com TypeScript, Vite, Node 24 e npm com
 lockfiles separados. O backend NestJS organiza as funcionalidades nos módulos
-`auth`, `posts`, `sites` e `media`. Em produção, serve o painel compilado e a API
-no mesmo contêiner. O Codex usa um adaptador MCP local via stdio que conversa
-com a API HTTP.
+`auth`, `posts`, `sites` e `media`, além de `mcp`. Em produção, serve o painel compilado e a API
+no mesmo contêiner. O cliente usa Streamable HTTP no endpoint do FastConteúdo ou mantém o adaptador local via stdio. Os dois transportes compartilham as ferramentas e consultam a mesma API.
 
 ## Regras da Fábrica LDR 0.3.0
 
@@ -25,7 +24,7 @@ Secret para consultar os publicados. O token MCP de cada site dá acesso
 editorial independente. Veja a [decisão sobre credenciais](decisions/002-acesso-por-site.md)
 e a [referência da API](api.md).
 
-O agente usa as [15 ferramentas MCP](../README.md#as-15-ferramentas-do-cms).
+A conexão remota possui uma credencial por instalação, com site, escopo e vencimento. A API guarda os hashes em mcp-connections.json v1 e valida a permissão em cada chamada. Somente leitura inclui nove ferramentas. Com edição e publicação, o agente usa as [15 ferramentas MCP](../README.md#as-15-ferramentas-do-cms).
 A API gera o JSON Schema pelo mesmo esquema Zod aplicado à gravação.
 O adaptador combina esse contrato com instruções e exemplos de dez tipos de
 bloco. O painel orienta o operador e mostra a prévia de documentos salvos.
