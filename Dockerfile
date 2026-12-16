@@ -23,6 +23,7 @@ FROM node:24-bookworm-slim
 ENV NODE_ENV=production PORT=3410 HOST=0.0.0.0 DATA_DIR=/data FRONTEND_DIR=/app/frontend
 WORKDIR /app/backend
 COPY --from=backend /app/backend/node_modules ./node_modules
+COPY LICENSE /app/LICENSE
 COPY --from=backend /app/backend/dist ./dist
 COPY --from=mcp /app/mcp /app/mcp
 COPY --from=frontend /app/frontend/dist /app/frontend

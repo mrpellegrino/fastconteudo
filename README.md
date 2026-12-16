@@ -231,4 +231,4 @@ npm --prefix frontend run test:production
 
 Você pode baixar o FastConteúdo, instalar uma instância no seu servidor e adaptá-la para publicar nos seus próprios blogs. O repositório contém o software, exemplos e documentação. Cada instalação usa credenciais, imagens e textos próprios.
 
-O [pacote da raiz](package.json) indica ISC e o [backend](backend/package.json) ainda indica `UNLICENSED`. O mantenedor ainda precisa definir uma licença uniforme para redistribuição do conjunto.
+O FastConteúdo é distribuído sob a [licença ISC](LICENSE), aplicada ao código da raiz, backend, frontend e MCP. As dependências de terceiros mantêm suas próprias licenças.

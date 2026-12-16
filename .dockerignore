@@ -1,4 +1,5 @@
 **
+!LICENSE
 !mcp/
 mcp/**
 !mcp/package*.json
