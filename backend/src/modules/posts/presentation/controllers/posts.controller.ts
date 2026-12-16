@@ -1,3 +1,4 @@
+import { PublishedQuery } from '../../../../common/authorization';
 import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { SavePostUseCase } from '../../application/use-cases/save-post.usecase';
 import { ReadPostUseCase } from '../../application/use-cases/read-post.usecase';
@@ -46,7 +47,7 @@ export class PublishedPostsController {
     private readonly list: ListPostsUseCase,
   ) {}
   @Get()
-  listPosts(@Query() query: ListPostsDto) {
+  listPosts(@PublishedQuery() query: ListPostsDto) {
     return this.list.execute({ query, publicOnly: true });
   }
   @Get(':site/:slug')

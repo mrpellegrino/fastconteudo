@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { SessionExpiredError } from '../../../common/http'
 import { sitesApi } from '../../sites/services/sitesApi'
 import type { Site } from '../../sites/utils/types'
 import { api } from '../services/api'
@@ -22,6 +23,7 @@ export function useContent() {
   const [notice, setNotice] = useState('')
   const [health, setHealth] = useState('Conectando…')
   const pending = useRef(false)
+  const recovery = useRef<{ site: string; slug: string; form: PostInput; editing: boolean } | null>(null)
   const page = list.meta.page
 
   useEffect(() => {
@@ -46,6 +48,7 @@ export function useContent() {
     try {
       await action()
     } catch (cause) {
+      if (cause instanceof SessionExpiredError) return expireSession(cause)
       setError(cause instanceof Error ? cause.message : 'Não foi possível concluir a operação.')
     } finally {
       pending.current = false
@@ -53,14 +56,24 @@ export function useContent() {
     }
   }
 
-  function login(key: string) {
+  function login(username: string, password: string) {
     void run(async () => {
-      const { data } = await sitesApi.list(key)
-      const first = data.find(item => item.id === 'pontok') ?? data[0]
-      setToken(key)
+      const { token: session } = await api.login(username, password)
+      const { data } = await sitesApi.list(session)
+      const draft = recovery.current
+      const first = data.find(item => item.id === draft?.site) ?? data.find(item => item.id === 'pontok') ?? data[0]
+      const posts = first ? await api.list(first.id, session) : emptyList()
+      setToken(session)
       setSites(data)
       setSite(first?.id ?? '')
-      if (first) setList(await api.list(first.id, key))
+      setList(posts)
+      if (draft && first && draft.site === first.id) {
+        setSlug(draft.slug)
+        setForm(draft.form)
+        setEditing(draft.editing)
+        setNotice(`Texto recuperado em ${first.name}. Revise antes de salvar.`)
+      }
+      recovery.current = null
     })
   }
 
@@ -138,7 +151,7 @@ export function useContent() {
     })
   }
 
-  function logout() {
+  function clearSession() {
     setToken('')
     setSite('')
     setSites([])
@@ -146,8 +159,29 @@ export function useContent() {
     reset()
   }
 
+  function expireSession(error: SessionExpiredError) {
+    if (site && !form.editorial && (slug || form.title || form.excerpt || form.content || form.tags.length || form.coverImage))
+      recovery.current = { site, slug, form, editing }
+    clearSession()
+    setError(recovery.current ? `${error.message} Para recuperar o texto, mantenha esta aba aberta sem recarregá-la.` : error.message)
+  }
+
+  function logout() {
+    void run(async () => {
+      try {
+        await api.logout(token)
+      } catch (cause) {
+        // Mesmo se a sessão já expirou, sair explicitamente descarta a edição.
+        if (!(cause instanceof SessionExpiredError)) throw cause
+      } finally {
+        recovery.current = null
+        clearSession()
+      }
+    })
+  }
+
   return {
     token, login, sites, site, updateSite, changeSite, list, page, setPage, slug, setSlug,
-    form, setForm, editing, busy, error, notice, health, open, save, publish, upload, reset, logout,
+    form, setForm, editing, busy, error, notice, health, open, save, publish, upload, reset, logout, expireSession,
   }
 }

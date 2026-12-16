@@ -37,11 +37,11 @@ Mantenha esse processo aberto. No segundo terminal, entre na mesma pasta `fastco
 npm --prefix frontend run dev
 ```
 
-Abra [a verificação de saúde](http://127.0.0.1:3410/health). O resultado esperado é `{"status":"ok"}`. Nas próximas vezes, basta iniciar os dois processos. O setup preserva arquivos de ambiente existentes.
+Abra [a verificação de saúde](http://127.0.0.1:3410/health). O resultado esperado é `{"status":"ok"}`. Nas próximas vezes, basta iniciar os dois processos. Na primeira instalação, o setup grava o usuário `admin` e uma senha aleatória em `backend/.env`. Ele preserva arquivos de ambiente existentes. Ao atualizar de uma versão anterior, preencha o login nesse arquivo antes de executar o setup.
 
 ### Opção B · Docker Compose
 
-Se você já usa Docker, clone o projeto e copie [`.env.example`](../.env.example) para `.env` na raiz. Defina `ADMIN_TOKEN` com uma chave aleatória de pelo menos 32 caracteres. Use um gerenciador de senhas para gerar e guardar a chave.
+Se você já usa Docker, clone o projeto e copie [`.env.example`](../.env.example) para `.env` na raiz. Defina `ADMIN_USERNAME` e `ADMIN_PASSWORD`. Use um gerenciador de senhas para gerar e guardar uma senha exclusiva de pelo menos 12 caracteres.
 
 ```sh
 docker compose up -d --build
@@ -52,56 +52,60 @@ O painel e a API dividem a porta 3410. O volume `content` guarda sites, posts e 
 
 ### Opção C · Servidor com HTTPS
 
-Para colocar a sua cópia na internet, siga [GitHub e Dokploy](dokploy.md). Monte um volume persistente em `/data`, configure uma chave exclusiva de produção e mantenha uma réplica. Use uma instalação de teste para experimentar os exemplos antes de escrever na produção.
+Para colocar a sua cópia na internet, siga [GitHub e Dokploy](dokploy.md). Monte um volume persistente em `/data`, configure um login exclusivo de produção e mantenha uma réplica. Use uma instalação de teste para experimentar os exemplos antes de escrever na produção.
 
 ## Entrar no painel
 
-| Instalação | Onde abrir | Onde encontrar a chave |
+Use o usuário e a senha configurados **no FastConteúdo**. Para o teste local com Node, use os valores já gerados pelo setup.
+
+| Instalação | Onde abrir | Onde configurar o login |
 | --- | --- | --- |
-| Node local | [localhost:3411](http://localhost:3411) | `ADMIN_TOKEN` em `backend/.env` |
-| Compose local | [localhost:3410](http://localhost:3410) | `ADMIN_TOKEN` em `.env` na raiz |
-| Servidor | A URL HTTPS da sua instância, incluindo `/fastconteudo/` se configurado | `ADMIN_TOKEN` definido pelo operador no servidor |
+| Node local | [localhost:3411](http://localhost:3411) | `backend/.env`, criado pelo setup |
+| Compose local | [localhost:3410](http://localhost:3410) | `.env` na raiz |
+| Servidor | A URL HTTPS da sua instância, incluindo `/fastconteudo/` se configurado | [Variáveis de execução da aplicação](dokploy.md#variáveis-de-execução) |
 
-Aguarde **Serviço disponível**. No campo **Chave de acesso**, cole apenas o valor, sem `ADMIN_TOKEN=` nem `Bearer`. Clique em **Entrar**. Ao sair ou recarregar a página, será necessário informar a chave novamente.
+```dotenv
+ADMIN_USERNAME=operador
+ADMIN_PASSWORD=
+```
 
-O `ADMIN_TOKEN` administra todos os sites dessa instalação. Reserve-o para o operador. Para integrar um blog e automatizar a publicação, use as chaves individuais.
+Se for definir o login manualmente, escolha um usuário de até 128 caracteres e uma senha de 12 a 1024 caracteres. Após mudar as variáveis, reinicie o serviço. No Compose, recrie o contêiner com `docker compose up -d`.
+
+Aguarde **Serviço disponível**. Em **Usuário** e **Senha**, digite apenas os valores e clique em **Entrar**. A sessão administrativa permite gerenciar todos os sites. Ela dura até 8 horas. O painel usa a memória da página, por isso é preciso entrar de novo ao recarregar. Clique em **Sair** para invalidar a sessão.
 
 ## Cadastrar um site e gerenciar chaves
 
-**Para acompanhar este tutorial**, abra **Gerenciar sites** e escolha **PontoK** no campo **Site**. Os cadastros `pontok` e `biddinghand` já existem e começam sem chaves. Clique em **Emitir ambas** e depois em **Confirmar**. Se o site já tem chaves ativas, use os valores guardados pelo operador. Uma renovação interrompe imediatamente os acessos que dependem da chave anterior.
+**Para acompanhar este tutorial**, abra **Gerenciar sites** e escolha **PontoK** no campo **Site**. Os cadastros `pontok` e `biddinghand` já existem e começam sem credenciais. Clique em **Emitir ambos** e depois em **Confirmar**. Use os valores guardados caso já existam credenciais ativas.
 
-![Painel de gestão com o botão Novo site e os controles para emitir as duas credenciais do PontoK](guia/sites.png)
+![Gestão de sites com os controles do par de leitura e do token MCP](guia/sites.png)
 
-Use **Copiar URL** para obter o endereço da sua instalação. A captura mostra uma porta de teste.
+**Para integrar seu próprio blog**, clique em **Novo site**. Informe o **Nome do site**, como `Meu Blog`, e um **Identificador** único, como `meu-blog`. Use de 1 a 64 caracteres em grupos de letras minúsculas sem acentos e números separados por hífen. Clique em **Cadastrar e gerar chaves**. O site fica disponível no painel imediatamente.
 
-**Para usar seu próprio blog**, siga estes passos no mesmo painel.
-
-1. Clique em **Novo site**. Informe o **Nome do site**, por exemplo `Meu Blog`, e um **Identificador** único, como `meu-blog`. O ID é permanente e vira o valor de `site` nas consultas. Use de 1 a 64 caracteres em grupos de letras minúsculas sem acentos e números separados por hífen.
-2. Deixe **Origens permitidas** em branco quando o servidor do blog consultar a API sem o cabeçalho `Origin`. Se a requisição incluir `Origin`, cadastre a origem exata, como `https://blog.example.org`, uma por linha. São aceitas até 20, sem caminho. Use HTTPS, com HTTP somente em desenvolvimento local.
-3. Clique em **Cadastrar e gerar chaves**. O site fica disponível no painel sem alterar o código nem reiniciar a API.
+O identificador editorial `meu-blog` é permanente. O FastConteúdo gera o **Client ID** ao cadastrar o site e o substitui quando você renova o par de leitura. O endereço e os posts do blog permanecem os mesmos.
 
 ### Guardar e usar as credenciais
 
-Clique em **Copiar API Key** e guarde o valor em um gerenciador de segredos. Repita com **Copiar Secret**. Se o navegador bloquear a cópia, use **Mostrar API Key** ou **Mostrar Secret** e copie manualmente. Os valores aparecem somente na emissão.
+1. Clique em **Copiar .env do site** e cole as três linhas no ambiente privado do servidor do blog. Para este tutorial, salve-as na raiz do projeto em `.env.blog`. Se o navegador bloquear a cópia, use **Mostrar Client Secret** e preencha os três valores manualmente.
+2. Se for publicar via Codex, use **Copiar Token MCP** e guarde esse valor separadamente para configurar o [adaptador MCP](#conectar-o-codex-por-mcp).
+3. Depois de guardar os segredos, clique em **Já guardei**. O painel exibe o Client Secret e o token MCP apenas ao emiti-los. A **URL dos posts** e o Client ID continuam disponíveis para consulta.
 
-Depois de guardar ambos, escolha **Já guardei**. A opção **Copiar URL** fornece o endereço da lista de posts, sem credenciais. Clique em **Fechar** para voltar à biblioteca.
-
-| Destino | Credencial | Acesso |
+| Destino | Credenciais | Acesso |
 | --- | --- | --- |
-| Servidor do blog | API Key | Ler somente os posts publicados do site |
-| Adaptador MCP do Codex | Secret | Consultar rascunhos, enviar imagens, editar, publicar e retirar posts do site |
-| Painel do operador | `ADMIN_TOKEN` | Gerenciar sites, credenciais e todos os posts |
+| Servidor do blog | Client ID e Client Secret | Ler somente as publicações desse site |
+| Adaptador MCP do Codex | Token MCP | Consultar rascunhos, enviar imagens, editar, publicar e retirar posts do site |
+| Painel do operador | Usuário e senha | Gerenciar sites, credenciais e todos os posts |
 
-O servidor do blog envia a API Key no cabeçalho `Authorization: Bearer <valor>`. Abrir o endereço da API diretamente no navegador resulta em `401` sem a credencial. O leitor visita a página do seu blog e recebe o HTML já montado. Guarde as chaves fora de URLs, do Git, de chats, de variáveis `VITE_*` e de todo código enviado ao navegador.
+Mantenha os segredos fora de URLs, do Git, de chats, de variáveis públicas como `VITE_*` e `NEXT_PUBLIC_*` e de todo código enviado ao navegador. O blog entrega ao leitor o HTML já montado. Abrir a URL da API diretamente sem credenciais resulta em HTTP 401.
 
 ### Editar e desativar uma chave
 
-- Em **Editar site**, altere o nome ou as origens permitidas e clique em **Salvar alterações**. O identificador e os posts permanecem os mesmos.
-- Se perdeu uma chave, use **Renovar API Key** ou **Renovar Secret**. Se ambas foram expostas, escolha **Renovar ambas**. Clique em **Confirmar**, guarde os novos valores e atualize os processos que usam cada um.
-- Se uma integração terminou, use **Revogar API Key**, **Revogar Secret** ou **Revogar ambas** e confirme. Para voltar a usá-la, selecione **Emitir API Key** ou **Emitir Secret**. Revogar só o Secret permite parar uma automação sem interromper a leitura do blog.
+- Em **Editar site**, ajuste o nome e clique em **Salvar alterações**.
+- Se perdeu o segredo do blog, clique em **Renovar par do site** e atualize o ambiente desse servidor. Para interromper a leitura, use **Revogar par do site**.
+- Para trocar somente a credencial de publicação, clique em **Renovar token MCP**. **Revogar token MCP** interrompe a automação sem afetar a leitura do blog.
+- Use **Renovar ambos** ou **Revogar ambos** para alterar os dois acessos. Confirme a ação e atualize os processos que usam os valores alterados.
 
 > [!IMPORTANT]
-> As mudanças de chave valem imediatamente. Após atualizar uma versão antiga do FastConteúdo, emita as credenciais de cada site e configure a leitura autenticada. Uma integração que ainda consulta posts anonimamente receberá `401`. Veja também [como gerenciar os sites por HTTP](api.md#cadastro-de-sites).
+> A troca vale imediatamente. Em instalações que ainda usam API Key, siga a [migração de credenciais](../backend/migrations/004-clients.md) para manter os blogs em funcionamento durante a transição.
 
 ## Usar o painel
 
@@ -130,7 +134,7 @@ A entrega de papel chega às 9h. A equipe da manhã deve conferir os dois pacote
 
 O slug é o trecho estável do endereço do artigo. Use letras minúsculas sem acentos, números e hífens. Se `primeiro-post` já existir nesse canal, escolha outro slug e substitua-o nas URLs do exercício. O par **canal + slug** identifica o documento. Reutilizar esse par pode substituir o conteúdo existente.
 
-Clique em **Salvar rascunho**. O cartão aparece em **Seus posts** com o estado **Rascunho**. Enquanto o texto estiver em revisão, a consulta de detalhe do blog com a API Key correta retorna `404`.
+Clique em **Salvar rascunho**. O cartão aparece em **Seus posts** com o estado **Rascunho**. Enquanto o texto estiver em revisão, a consulta de detalhe do blog com o par correto retorna `404`.
 
 ![Painel do FastConteúdo com o canal PontoK selecionado, o rascunho salvo e o botão Publicar no cartão](guia/painel.png)
 
@@ -140,40 +144,37 @@ Clique em **Salvar rascunho**. O cartão aparece em **Seus posts** com o estado 
 - **Editar** abre um post Markdown. Salve as alterações antes de publicar. O slug fica bloqueado na edição.
 - **Ver prévia** abre um documento estruturado. Use **Imagens e textos alternativos** para conferir as variantes disponíveis. Faça alterações estruturadas pelo MCP ou pela [API administrativa](api.md#administração).
 - **Limpar** deixa o formulário pronto para outro texto. **Novo post** faz isso ao sair da prévia. O registro salvo continua na biblioteca.
-- **Retirar do ar** devolve o texto para rascunho. A consulta de detalhe com a API Key volta a responder `404`. É possível publicar novamente com o mesmo slug.
+- **Retirar do ar** devolve o texto para rascunho. A consulta de detalhe com o par de leitura volta a responder `404`. É possível publicar novamente com o mesmo slug.
 
 > [!WARNING]
 > Salvar uma edição de um artigo publicado também o retira do ar até a republicação. Não há histórico de revisões. Se precisar manter a página disponível durante uma revisão longa, prepare a nova versão fora do post publicado. Guarde uma cópia do original antes da substituição.
 
 ## Rodar o blog de demonstração
 
-Deixe a API ligada. Se retirou o post no passo anterior, publique-o novamente. Em outro terminal, na raiz do projeto, crie um arquivo local `.env.blog` com o comando abaixo. Ele funciona no PowerShell e no Bash e preserva o arquivo caso já exista.
+Deixe a API ligada. Se retirou o post no passo anterior, publique-o novamente. Confira o arquivo `.env.blog` na raiz do projeto. Ele deve conter as três linhas que você copiou do painel com o Client ID e o Client Secret preenchidos. A URL aponta para a base da API. A lista de posts será consultada pelo próprio exemplo.
 
-```sh
-node -e "require('node:fs').writeFileSync('.env.blog', 'FASTCONTEUDO_API_KEY=\n', { flag: 'wx', mode: 0o600 })"
+```dotenv
+FASTCONTEUDO_URL=http://127.0.0.1:3410/
+FASTCONTEUDO_CLIENT_ID=
+FASTCONTEUDO_CLIENT_SECRET=
 ```
 
-Se aparecer `EEXIST`, use o arquivo existente. Abra `.env.blog` em um editor local e cole a API Key do PontoK após o sinal de igual, sem o prefixo `Bearer`. Salve o arquivo, que já é ignorado pelo Git. Assim o valor fica fora do histórico de comandos. Agora inicie o [servidor do exemplo](exemplos/blog.mjs).
+O Git ignora esse arquivo. Cole os valores em um editor local para mantê-los fora do histórico de comandos. Em outro terminal, inicie o [servidor do exemplo](exemplos/blog.mjs).
 
 ```sh
-node --env-file=.env.blog docs/exemplos/blog.mjs pontok
+node --env-file=.env.blog docs/exemplos/blog.mjs
 ```
 
 1. Acesse [o blog local](http://127.0.0.1:3412/) e clique em **Como organizar a troca de turno?**.
-2. Mantenha [o artigo](http://127.0.0.1:3412/blog/primeiro-post/) aberto. No painel, clique em **Retirar do ar**.
+2. Mantenha [o artigo](http://127.0.0.1:3412/blog/pontok/primeiro-post/) aberto. No painel, clique em **Retirar do ar**.
 3. Recarregue o artigo. A página agora mostra **Post indisponível**. A lista também deixa de exibi-lo.
 4. Clique em **Publicar** no painel e recarregue a página do artigo. O conteúdo volta sem reiniciar o blog nem fazer deploy.
 
 ![O mesmo artigo entregue pela API e exibido no blog de demonstração com título, resumo e texto](guia/artigo.png)
 
-O exemplo usa apenas o Node.js, escuta no computador local na porta 3412 e envia a API Key do servidor para a API. Ele pagina dez itens por vez e mostra o conteúdo como texto simples. Para testar outro site ou uma instância remota, pare com `Ctrl+C`, atualize `.env.blog` com a chave correspondente e execute **um** dos comandos a seguir. Substitua o domínio de exemplo pela sua URL HTTPS de confiança antes de executar.
+O exemplo usa Node.js, escuta na porta 3412 do computador local, pagina dez itens por vez e mostra o conteúdo como texto simples. A API identifica o acervo pelo par Client ID e Client Secret. A lista devolve `site` e `slug` para o exemplo montar os links de cada artigo.
 
-```sh
-node --env-file=.env.blog docs/exemplos/blog.mjs biddinghand
-node --env-file=.env.blog docs/exemplos/blog.mjs meu-blog https://conteudo.example.org/fastconteudo/
-```
-
-Se `FASTCONTEUDO_API_KEY` já estiver definida no ambiente do processo, ela terá prioridade sobre o arquivo. Reinicie o exemplo após qualquer troca de chave.
+Para testar outro site ou uma instalação remota, pare com `Ctrl+C`, troque as três linhas em `.env.blog` e execute o mesmo comando. Variáveis já definidas no ambiente do processo têm prioridade sobre o arquivo. Use a URL HTTPS final da instalação remota, incluindo `/fastconteudo/` se necessário.
 
 ## Conectar o Codex por MCP
 
@@ -185,11 +186,9 @@ O adaptador MCP é um programa local que o Codex inicia para conversar com a API
 npm --prefix mcp ci
 ```
 
-- **Node local** — `npm run setup` cria `mcp/.env` com a URL local e a chave administrativa global na primeira instalação. Para restringir o MCP a um site, troque a credencial e informe o ID conforme o exemplo abaixo.
-- **Compose local** — copie [`mcp/.env.example`](../mcp/.env.example) para `mcp/.env`.
-- **Servidor** — copie o modelo para `mcp/.env.production` na máquina que executa o Codex. Defina `FASTCONTEUDO_URL` com a URL HTTPS da instância.
+Configure o adaptador na máquina que executa o Codex. Use `mcp/.env` para testes locais ou `mcp/.env.production` para produção. Se o arquivo ainda não existir, copie [`mcp/.env.example`](../mcp/.env.example). O setup não cria um token de publicação.
 
-Para uma automação do PontoK, use esta configuração no arquivo do ambiente escolhido. Preencha `FASTCONTEUDO_TOKEN` com o **Secret** desse site. O endereço abaixo é para teste local.
+Para uma tarefa do PontoK, preencha `FASTCONTEUDO_TOKEN` com o **Token MCP** desse site. Se precisar de um token, clique em **Emitir token MCP** em **Gerenciar sites**. O endereço a seguir é local. Em produção, use a URL HTTPS do serviço.
 
 ```dotenv
 FASTCONTEUDO_URL=http://127.0.0.1:3410/
@@ -197,7 +196,7 @@ FASTCONTEUDO_SITE=pontok
 FASTCONTEUDO_TOKEN=
 ```
 
-Com `FASTCONTEUDO_SITE` definido, o adaptador preenche `site` quando omitido e recusa outro ID. O Secret limita o acesso na própria API. Para operar vários blogs, registre um adaptador com nome e arquivo separados por site. Reserve o uso de `ADMIN_TOKEN` no MCP para operações globais. Sem `FASTCONTEUDO_SITE`, informe `site` em cada chamada, inclusive no envio de imagens com Secret.
+Com `FASTCONTEUDO_SITE` definido, o adaptador preenche `site` quando omitido e recusa outro ID. O token MCP limita o acesso na própria API. Para operar vários blogs, registre um adaptador com nome e arquivo separados por site. Se omitir `FASTCONTEUDO_SITE`, informe `site` em cada chamada, inclusive no envio de imagens.
 
 O endereço deve terminar na raiz do domínio ou em `/fastconteudo/`. Não acrescente `/admin`, `/api/v1` ou `/mcp`. O adaptador recusa redirecionamentos e só permite HTTP no próprio computador.
 
@@ -240,7 +239,7 @@ Use `unpublish_post` com o mesmo canal e slug para retirar o texto. Em caso de f
 
 ## Escolher o formato e enviar a capa
 
-Os arquivos abaixo são argumentos das ferramentas MCP. Os dados, links e fontes dos exemplos são fictícios. Substitua-os antes de usar em um site real. Use o adaptador correspondente ao `site` do arquivo. Um site recém-cadastrado aceita todos os formatos da tabela. Para experimentar nele, ajuste `site` e use o Secret correspondente.
+Os arquivos abaixo são argumentos das ferramentas MCP. Os dados, links e fontes dos exemplos são fictícios. Substitua-os antes de usar em um site real. Use o adaptador correspondente ao `site` do arquivo. Um site recém-cadastrado aceita todos os formatos da tabela. Para experimentar nele, ajuste `site` e use o token MCP correspondente.
 
 | Exemplo | Ferramenta | O que ele demonstra |
 | --- | --- | --- |
@@ -261,7 +260,7 @@ O Radar é o caminho mais curto para testar um documento estruturado sem prepara
 4. Escreva o texto alternativo em `alt`, a legenda em `caption` e o crédito em `credit`. Atualize ou remova `sourceName` conforme o arquivo. Se a imagem for apenas decorativa, use `decorative: true` e `alt: ""`. Para uma miniatura distinta, faça outro upload e preencha `media.thumbnail`.
 5. Salve o documento, releia-o e abra **Ver prévia** no painel. Confira os recortes, as fontes, as tabelas e a ordem das seções antes de publicar.
 
-Se você já separou uma imagem de teste que pode ficar pública, experimente este pedido ao Codex. Para este exemplo, registre um segundo adaptador chamado `fastconteudo-biddinghand` com o ID `biddinghand` e o Secret desse site.
+Se você já separou uma imagem de teste que pode ficar pública, experimente este pedido ao Codex. Para este exemplo, registre um segundo adaptador chamado `fastconteudo-biddinghand` com o ID `biddinghand` e o token MCP desse site.
 
 > Use apenas fastconteudo-biddinghand. Leia docs/exemplos/biddinghand.json e confira o par site e slug com get_post. Prossiga apenas se receber HTTP 404. Envie capa.webp com upload_image para biddinghand. Use a URL, a largura e a altura retornadas em media.cover. Preserve a estrutura do guia e salve com save_editorial_post. Confira o resultado com get_post e me mostre a capa, o texto alternativo, a legenda e o crédito para revisão. Mantenha o post como rascunho.
 
@@ -270,7 +269,7 @@ Se você já separou uma imagem de teste que pode ficar pública, experimente es
 
 ### Usar os mesmos exemplos pela API
 
-Ao enviar por HTTP, coloque `site` e `slug` na rota e remova esses dois campos **do nível superior** do JSON. Preserve `document.slug` nos formatos que o incluem. Envie o restante do objeto pelo servidor com `Authorization: Bearer <Secret do site>` e `Content-Type: application/json`.
+Ao enviar por HTTP, coloque `site` e `slug` na rota e remova esses dois campos **do nível superior** do JSON. Preserve `document.slug` nos formatos que o incluem. Envie o restante do objeto pelo servidor com `Authorization: Bearer <token MCP do site>` e `Content-Type: application/json`.
 
 | Formato | Rota administrativa |
 | --- | --- |
@@ -293,10 +292,10 @@ Para publicação automática, indique expressamente o canal de destino, os crit
 
 ## Integrar o blog real
 
-1. [Cadastre o site](#cadastrar-um-site-e-gerenciar-chaves) e guarde sua API Key no servidor do blog. Envie `Authorization: Bearer <API Key>` na [listagem e no detalhe](api.md#consultar-posts-publicados). Mantenha fixos o ID e a URL base de confiança no servidor.
-2. Na página de listagem, consulte `GET /api/v1/posts?site=pontok&page=1&pageSize=20`. Percorra as páginas até `meta.total`. Para separar as notas do Radar, use o filtro `format=pontok-radar-v1`. Para listar apenas artigos nativos do PontoK, use `format=pontok-v1`.
+1. [Cadastre o site](#cadastrar-um-site-e-gerenciar-chaves) e copie o `.env` do blog para o servidor dele. Use autenticação HTTP Basic na [listagem e no detalhe](api.md#consultar-posts-publicados). O Client ID equivale ao usuário e o Client Secret à senha nessa chamada. O servidor deve omitir o cabeçalho `Origin`.
+2. Na página de listagem, consulte `GET /api/v1/posts?page=1&pageSize=20`. A API identifica o site automaticamente. O filtro opcional `site` precisa corresponder ao par. Percorra as páginas até `meta.total`. Para separar as notas do Radar, use `format=pontok-radar-v1`. Para listar apenas artigos nativos do PontoK, use `format=pontok-v1`.
 3. Na página de um artigo, consulte `GET /api/v1/posts/{site}/{slug}` durante a requisição. Use `content` para Markdown e `editorial.document` com `editorial.media` no template de cada formato estruturado. O blog de demonstração mostra texto simples para facilitar o teste.
-4. Preserve as URLs do seu site, inclusive o caminho das imagens. Para uma base com prefixo, use `new URL(caminho.slice(1), base)` para caminhos iniciados por `/media/`. A base deve terminar em barra. Sirva as imagens diretamente pela URL pública, sem enviar a API Key.
+4. Preserve as URLs do seu site, inclusive o caminho das imagens. Para uma base com prefixo, use `new URL(caminho.slice(1), base)` para caminhos iniciados por `/media/`. A base deve terminar em barra. Sirva as imagens diretamente pela URL pública, sem enviar credenciais.
 5. Gere título, descrição, URL canônica, imagem de compartilhamento e sitemap a partir das publicações atuais. Se o site hoje só consulta os dados durante o build, a leitura dinâmica precisa de uma adaptação inicial.
 6. Teste a página inicial, a lista, o artigo e a retirada do ar. Confira no celular e no computador. Defina como o site responde quando a API falhar e por quanto tempo um cache pode atrasar as mudanças.
 
@@ -307,12 +306,12 @@ Ao migrar um acervo existente, faça backup, mantenha os slugs e valide uma amos
 | Sintoma | O que fazer |
 | --- | --- |
 | Painel mostra **Serviço indisponível** | Confira `/health`, a porta e a URL base. No desenvolvimento use o painel em `localhost:3411` com a API na porta 3410. |
-| Chave inválida ou HTTP 401 | Confira ambiente, ID e credencial. O painel usa `ADMIN_TOKEN`, o blog usa a API Key e a automação usa o Secret. Depois de trocar uma chave, reinicie os processos que a carregaram. |
-| HTTP 403 ou erro de origem | Use chamadas entre servidores para MCP e blog. Se a leitura enviar `Origin`, confira a origem cadastrada naquele site, incluindo protocolo e porta. |
+| HTTP 401 | Confira a instalação de destino. No painel, entre novamente com o usuário e a senha. No blog, confira o Client ID e o Client Secret. No MCP, confira o token de publicação. Após uma troca, reinicie os processos afetados. |
+| HTTP 403 ou erro de origem | As chamadas de leitura Basic e do MCP devem partir do servidor e omitir o cabeçalho `Origin`. |
 | HTTP 400 ao salvar | Verifique o canal, o slug e os campos. Em artigos estruturados confira as dimensões da imagem e se o slug da rota corresponde ao documento. |
 | HTTP 404 no detalhe do blog | Consulte `get_post` no mesmo canal. Confirme o slug e se o estado é `published`. |
 | HTTP 409 | No cadastro, confira se o ID já existe. Ao salvar um artigo, verifique se o slug pertence a outro formato. |
-| HTTP 429 | Aguarde a janela de um minuto e reduza a frequência das chamadas administrativas. O limite é 120 por minuto por IP. |
+| HTTP 429 | Aguarde a janela de um minuto e reduza a frequência das chamadas administrativas. O limite é 120 chamadas administrativas por minuto por IP, com uma cota de 10 falhas de login no mesmo período. |
 | O blog exibe uma versão antiga | Verifique o detalhe público, o cache do site e se a consulta ainda ocorre somente no build. |
 | A capa aparece no painel e falha no site | Confirme a base pública e o prefixo de `/media/`. Se o navegador buscar os arquivos de outro domínio por JavaScript ou canvas, confira `CORS_ORIGINS`. |
 | Os posts somem após reiniciar | Confira qual `DATA_DIR` ou volume o processo montou. Preserve o volume original antes de fazer qualquer restauração. |

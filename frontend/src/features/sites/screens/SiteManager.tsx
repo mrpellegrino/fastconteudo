@@ -44,7 +44,7 @@ export function SiteManager(props: ManagerProps) {
         <button onClick={() => model.show({ mode: 'create' })}>Novo site</button>
       </div>
       <div className="site-description">
-        <span>{site.origins.length ? site.origins.join(' · ') : 'Acesso entre servidores'}</span>
+        <span>Acesso entre servidores</span>
         <button className="quiet" onClick={() => model.show({ mode: 'edit' })}>Editar site</button>
       </div>
       <SiteCredentials site={site} ask={model.ask} />
@@ -54,8 +54,8 @@ export function SiteManager(props: ManagerProps) {
     {view.mode === 'confirm' && site && <>
       <p><strong>{site.name}</strong> · {site.id}</p>
       <p>{view.action === 'rotate'
-        ? 'Cada nova chave aparece uma única vez. Se existe uma chave ativa, ela para de funcionar imediatamente. Atualize as integrações que usam essa chave.'
-        : 'As integrações que usam a credencial revogada perdem acesso imediatamente. Para retomar o acesso, emita uma nova chave.'}</p>
+        ? 'Os segredos aparecem uma única vez. As credenciais substituídas param de funcionar imediatamente. Atualize as integrações que as utilizam.'
+        : 'As integrações afetadas perdem acesso imediatamente. Para recuperar o acesso, gere novas credenciais.'}</p>
       <div className="site-actions">
         <button disabled={busy} className="quiet" onClick={back}>Cancelar</button>
         <button disabled={busy} onClick={model.confirm}>Confirmar</button>

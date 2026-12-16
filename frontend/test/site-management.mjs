@@ -1,94 +1,104 @@
 import assert from 'node:assert/strict';
 
-function headers(key) {
-  return { Authorization: 'Bearer ' + key };
-}
-
 export async function checkSiteManagement(page, base, checkWidths) {
   const button = name => page.getByRole('button', { name, exact: true });
   const dialog = page.getByRole('dialog');
   const field = name => dialog.getByLabel(name, { exact: true });
-  const origins = dialog.getByRole('textbox', { name: 'Origens permitidas' });
   const confirm = async name => {
     await button(name).click();
     await button('Confirmar').click();
   };
-  const read = key => fetch(base + '/api/v1/posts?site=blog-teste', { headers: headers(key) });
-  const drafts = key => fetch(base + '/admin/posts?site=blog-teste', { headers: headers(key) });
+  const read = authorization => fetch(base + '/api/v1/posts?site=blog-teste', { headers: { Authorization: authorization } });
+  const drafts = key => fetch(base + '/admin/posts?site=blog-teste', { headers: { Authorization: 'Bearer ' + key } });
 
   // Confere o conteúdo copiado sem tocar na área de transferência do operador.
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', { value: {
       async writeText(text) {
-        for (const input of document.querySelectorAll('dialog input')) {
-          if (input.value === text) input.dataset.copied = 'yes';
-        }
+        window.testCopy = text;
       },
     } });
   });
   async function copy(name) {
     await button('Copiar ' + name).click();
-    assert.ok(await field(name).evaluate(input => input.dataset.copied === 'yes'));
+    assert.ok(await field(name).evaluate(input => input.value === window.testCopy));
     return field(name).inputValue();
+  }
+  async function copyPair() {
+    const url = await copy('URL do FastConteúdo');
+    assert.equal(url, base + '/');
+    const clientId = await copy('Client ID');
+    const clientSecret = await copy('Client Secret');
+    assert.ok(clientId && clientSecret);
+    await button('Copiar .env do site').click();
+    const copied = await page.evaluate(() => window.testCopy);
+    assert.ok(copied === [
+      'FASTCONTEUDO_URL=' + url,
+      'FASTCONTEUDO_CLIENT_ID=' + clientId,
+      'FASTCONTEUDO_CLIENT_SECRET=' + clientSecret,
+    ].join('\n'), 'Somente as três variáveis de leitura podem ir para o site.');
+    return 'Basic ' + Buffer.from(clientId + ':' + clientSecret).toString('base64');
   }
   await button('Gerenciar sites').click();
   assert.equal(await dialog.getByRole('combobox', { name: 'Site' }).inputValue(), 'pontok');
-  assert.equal(await copy('URL'), base + '/api/v1/posts?site=pontok');
+  assert.equal(await copy('URL dos posts'), base + '/api/v1/posts');
   await checkWidths(page);
-  await confirm('Emitir API Key');
-  assert.equal(await field('Secret').count(), 0);
-  const pontok = await copy('API Key');
+  await confirm('Emitir par do site');
+  const pontok = await copyPair();
+  assert.equal(await field('Token MCP').count(), 0);
   await button('Já guardei').click();
-  assert.equal(await field('API Key').count(), 0);
+  assert.equal(await field('Client Secret').count(), 0);
+  assert.equal(await field('Client ID').count(), 1);
   await button('Novo site').click();
-  await field('Nome do site').fill('Site de teste');
+  await field('Nome do site').fill('  ');
   await field('Identificador').fill('blog-teste');
-  await origins.fill('https://example.org/artigo');
   await button('Cadastrar e gerar chaves').click();
   await dialog.getByRole('alert').waitFor();
-  await origins.fill('https://example.org\nhttp://localhost:3411');
+  await field('Nome do site').fill('Site de teste');
   await button('Cadastrar e gerar chaves').click();
   await dialog.getByText(/Exibição única/).waitFor();
   await checkWidths(page);
-  assert.equal(await field('API Key').getAttribute('type'), 'password');
-  assert.equal(await field('Secret').getAttribute('type'), 'password');
-  const first = await copy('API Key');
-  const secret = await copy('Secret');
+  assert.equal(await field('Client Secret').getAttribute('type'), 'password');
+  assert.equal(await field('Token MCP').getAttribute('type'), 'password');
+  const first = await copyPair();
+  const secret = await copy('Token MCP');
   assert.equal((await read(first)).status, 200);
   assert.equal((await read(pontok)).status, 401);
   assert.equal((await drafts(secret)).status, 200);
   await page.keyboard.press('Escape');
   assert.ok(await dialog.isVisible());
   await button('Já guardei').click();
-  assert.equal(await copy('URL'), base + '/api/v1/posts?site=blog-teste');
+  const feed = await copy('URL dos posts');
+  assert.equal(feed, base + '/api/v1/posts');
+  assert.equal((await fetch(feed, { headers: { Authorization: first } })).status, 200);
   await button('Editar site').click();
   assert.ok(await field('Identificador').evaluate(input => input.readOnly));
   await field('Nome do site').fill('Blog do teste');
-  await origins.fill('');
   await button('Salvar alterações').click();
   await dialog.getByText('Dados do site atualizados.').waitFor();
 
-  await button('Revogar ambas').click();
+  await button('Revogar ambos').click();
   await button('Cancelar').click();
   assert.equal((await read(first)).status, 200);
-  await confirm('Renovar API Key');
-  const refreshed = await copy('API Key');
+  await confirm('Renovar par do site');
+  const refreshed = await copyPair();
   assert.ok(refreshed !== first);
-  assert.equal(await field('Secret').count(), 0);
+  assert.equal(await field('Token MCP').count(), 0);
   assert.equal((await read(first)).status, 401);
   assert.equal((await read(refreshed)).status, 200);
   assert.equal((await drafts(secret)).status, 200);
   await button('Já guardei').click();
-  await confirm('Revogar Secret');
-  await button('Emitir Secret').waitFor();
+  await confirm('Revogar token MCP');
+  await button('Emitir token MCP').waitFor();
   assert.equal((await drafts(secret)).status, 401);
   assert.equal((await read(refreshed)).status, 200);
-  await confirm('Renovar ambas');
-  const bothRead = await copy('API Key');
-  const bothWrite = await copy('Secret');
+  await confirm('Renovar ambos');
+  const bothRead = await copyPair();
+  const bothWrite = await copy('Token MCP');
   await button('Já guardei').click();
-  await confirm('Revogar ambas');
-  await button('Emitir ambas').waitFor();
+  await confirm('Revogar ambos');
+  await button('Emitir ambos').waitFor();
+  assert.equal(await field('Client ID').count(), 0);
   assert.equal((await read(bothRead)).status, 401);
   assert.equal((await drafts(bothWrite)).status, 401);
   await button('Fechar').click();

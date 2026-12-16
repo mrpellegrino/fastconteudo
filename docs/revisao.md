@@ -34,3 +34,10 @@ o volume `fastconteudo-data` montado em `/data`. O revisor conferiu as alteraç�
 para o prefixo HTTPS e o carregamento do ambiente do volume. A integração HTTP, o
 cliente MCP e o teste de produção no Chrome passaram também com `/fastconteudo/`.
 O teste verificou que painel, chamadas autenticadas e imagens ficam sob esse caminho.
+
+## Acesso por Client ID e Client Secret em 16/12/2026
+
+Revisão independente do diff sobre `0f18869` com a seleção de regras de
+[fundação](fundacao.md). Sem bloqueios para a migração por etapas. O parecer
+complementar aprovou os ajustes de recuperação do rascunho na mesma aba após
+expiração da sessão e o suporte opcional a um salto de proxy confiável.

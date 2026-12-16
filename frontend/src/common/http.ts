@@ -12,6 +12,12 @@ function getApiUrl() {
 
 export const apiUrl = getApiUrl()
 
+export class SessionExpiredError extends Error {
+  constructor() {
+    super('A sessão expirou. Entre novamente.')
+  }
+}
+
 export async function request<T>(path: string, token: string, method = 'GET', body?: unknown): Promise<T> {
   const response = await fetch(`${apiUrl}${path}`, {
     method,
@@ -25,9 +31,12 @@ export async function request<T>(path: string, token: string, method = 'GET', bo
     body: body ? JSON.stringify(body) : undefined,
   })
   if (!response.ok) {
-    if (response.status === 401) throw new Error('Chave de acesso inválida.')
+    if (response.status === 401 && token) throw new SessionExpiredError()
+    if (response.status === 401) throw new Error('Usuário ou senha inválidos.')
+    if (response.status === 429) throw new Error('Muitas tentativas. Aguarde um momento e tente novamente.')
     const error = await response.json().catch(() => null) as { message?: string | string[] } | null
     throw new Error(Array.isArray(error?.message) ? error.message.join('; ') : error?.message ?? 'Não foi possível acessar o serviço.')
   }
+  if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
 }

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
+import { SessionExpiredError } from '../../../common/http'
 import { sitesApi } from '../services/sitesApi'
-import { actionLabel, parseOrigins } from '../utils/sites'
+import { actionLabel } from '../utils/sites'
 import type { Action, Credential, IssueResult, ManagerView, Site } from '../utils/types'
 
 export interface ManagerProps {
@@ -8,10 +9,11 @@ export interface ManagerProps {
   sites: Site[]
   current: string
   onUpdate: (site: Site) => void
+  onSessionExpired: (error: SessionExpiredError) => void
   onClose: () => void
 }
 
-export function useSiteManager({ token, sites, current, onUpdate }: ManagerProps) {
+export function useSiteManager({ token, sites, current, onUpdate, onSessionExpired }: ManagerProps) {
   const [id, setId] = useState(current)
   const [view, setView] = useState<ManagerView>({ mode: current ? 'manage' : 'create' })
   const [busy, setBusy] = useState(false)
@@ -40,6 +42,7 @@ export function useSiteManager({ token, sites, current, onUpdate }: ManagerProps
     try {
       await task()
     } catch (cause) {
+      if (cause instanceof SessionExpiredError) return onSessionExpired(cause)
       setError(cause instanceof Error ? cause.message : 'Não foi possível concluir a operação.')
     } finally {
       pending.current = false
@@ -54,14 +57,13 @@ export function useSiteManager({ token, sites, current, onUpdate }: ManagerProps
     show({ mode: 'issued', issued: result })
   }
 
-  function save(values: { id: string; name: string; origins: string }) {
+  function save(values: { id: string; name: string }) {
     void run(async () => {
       const name = values.name.trim()
       if (!name) throw new Error('Informe o nome do site.')
-      const data = { id: site && view.mode === 'edit' ? site.id : values.id, name, origins: parseOrigins(values.origins) }
-      if (view.mode === 'create') issued(await sitesApi.create(data, token))
-      else if (view.mode === 'edit') {
-        onUpdate(await sitesApi.update(data, token))
+      if (view.mode === 'create') issued(await sitesApi.create({ id: values.id, name, origins: [] }, token))
+      else if (view.mode === 'edit' && site) {
+        onUpdate(await sitesApi.update({ id: site.id, name, origins: site.origins }, token))
         show({ mode: 'manage' }, 'Dados do site atualizados.')
       }
     })

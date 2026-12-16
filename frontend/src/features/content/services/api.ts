@@ -3,6 +3,9 @@ import type { Post, PostInput, PostList } from '../utils/types'
 
 export const api = {
   health: () => request<{ status: string }>('/health', ''),
+  login: (username: string, password: string) =>
+    request<{ token: string }>('/admin/login', '', 'POST', { username, password }),
+  logout: (token: string) => request<void>('/admin/logout', token, 'POST'),
   list: (site: string, token: string, page = 1) =>
     request<PostList>(`/admin/posts?site=${encodeURIComponent(site)}&page=${page}&pageSize=20`, token),
   read: (site: string, slug: string, token: string) =>

@@ -246,7 +246,45 @@ async function checkEditorial(page, base, token) {
   await button('Novo post').click();
 }
 
-async function checkMountedPanel(page, base, token) {
+async function checkDraftRecovery(page, base, token, login) {
+  const button = name => page.getByRole('button', { name, exact: true });
+  const field = name => page.getByLabel(name, { exact: true });
+  const content = page.locator('textarea.markdown');
+  await button('BiddingHand').click();
+  await field('Slug').fill('texto-em-edicao');
+  await field('Título').fill('Recuperar edição');
+  await content.fill('Texto antes de salvar');
+  const attempts = [];
+  const track = request => {
+    if (request.method() === 'PUT') attempts.push(request.url());
+  };
+  page.on('request', track);
+  const expired = await fetch(base + '/admin/logout', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + token },
+  });
+  assert.equal(expired.status, 204);
+  await button('Salvar rascunho').click();
+  await page.getByText(/Para recuperar o texto/).waitFor();
+  assert.ok(await page.evaluate(() => !localStorage.length && !sessionStorage.length));
+  await login();
+  await page.getByText('Texto recuperado em BiddingHand. Revise antes de salvar.').waitFor();
+  assert.equal(await button('BiddingHand').getAttribute('aria-pressed'), 'true');
+  assert.equal(await field('Slug').inputValue(), 'texto-em-edicao');
+  assert.equal(await field('Título').inputValue(), 'Recuperar edição');
+  assert.equal(await content.inputValue(), 'Texto antes de salvar');
+  assert.deepEqual(attempts, [base + '/admin/posts/biddinghand/texto-em-edicao']);
+  page.off('request', track);
+  await button('Sair').click();
+  await login();
+  assert.equal(await button('PontoK').getAttribute('aria-pressed'), 'true');
+  assert.equal(await content.inputValue(), '');
+  await button('BiddingHand').click();
+  assert.equal(await content.inputValue(), '');
+}
+
+async function checkMountedPanel(page, base, login) {
+  await page.getByRole('button', { name: 'Sair', exact: true }).click();
+  await page.getByRole('button', { name: 'Entrar', exact: true }).waitFor();
   const mount = base + '/fastconteudo';
   const requests = [];
   page.on('request', (request) => requests.push(request.url()));
@@ -258,10 +296,10 @@ async function checkMountedPanel(page, base, token) {
   assert.deepEqual(outside(), [], 'O build precisa carregar os recursos dentro do prefixo');
   await page.getByText('● Serviço disponível', { exact: true }).waitFor();
   assert.equal(await page.locator('a.brand').evaluate(link => link.href), mount + '/');
-  await page.getByLabel('Chave de acesso').fill(token);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await login();
   await page.getByRole('button', { name: 'Gerenciar sites' }).click();
-  assert.equal(await page.getByRole('dialog').getByLabel('URL', { exact: true }).inputValue(), mount + '/api/v1/posts?site=pontok');
+  assert.equal(await page.getByRole('dialog').getByLabel('URL do FastConteúdo', { exact: true }).inputValue(), mount + '/');
+  assert.equal(await page.getByRole('dialog').getByLabel('URL dos posts', { exact: true }).inputValue(), mount + '/api/v1/posts');
   await page.getByRole('button', { name: 'Fechar', exact: true }).click();
   await page.getByRole('button', { name: 'BiddingHand' }).click();
   const card = page.locator('.post-card').filter({ hasText: 'Como organizar pedidos?' });
@@ -276,13 +314,13 @@ async function checkMountedPanel(page, base, token) {
 }
 
 test('Painel: saúde, publicação, prévia de três formatos e responsividade', async () => {
-  await withPanel(async ({ page, base, token }) => {
+  await withPanel(async ({ page, base, token, login }) => {
     await page
       .getByRole('heading', { name: 'O próximo post começa aqui' })
       .waitFor();
-    const apiKey = await checkSiteManagement(page, base, checkWidths);
+    const authorization = await checkSiteManagement(page, base, checkWidths);
     const url = base + '/api/v1/posts/pontok/teste-no-painel';
-    const read = () => fetch(url, { headers: { Authorization: 'Bearer ' + apiKey } });
+    const read = () => fetch(url, { headers: { Authorization: authorization } });
     assert.equal((await fetch(url)).status, 401);
     await page.getByLabel('Slug', { exact: true }).fill('teste-no-painel');
     await page.getByLabel('Título', { exact: true }).fill('Criado no painel');
@@ -313,8 +351,9 @@ test('Painel: saúde, publicação, prévia de três formatos e responsividade',
     assert.equal((await read()).status, 404);
     await checkWidths(page);
     await checkEditorial(page, base, token);
+    await checkDraftRecovery(page, base, token, login);
     if (process.env.FASTCONTEUDO_TEST_SAME_ORIGIN === '1') {
-      await checkMountedPanel(page, base, token);
+      await checkMountedPanel(page, base, login);
     }
   });
 });

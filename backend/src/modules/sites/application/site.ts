@@ -9,6 +9,8 @@ import type {
 export interface SiteRecord extends SiteSettingsDto {
   id: string;
   apiKeyHash: string | null;
+  clientId: string | null;
+  clientSecretHash: string | null;
   secretHash: string | null;
 }
 
@@ -17,7 +19,7 @@ export function siteSummary(site: SiteRecord): SiteDto {
     id: site.id,
     name: site.name,
     origins: [...site.origins],
-    hasApiKey: !!site.apiKeyHash,
+    clientId: site.clientId,
     hasSecret: !!site.secretHash,
   };
 }
@@ -56,12 +58,16 @@ export function tokenHash(token: string): string {
 export function issueKeys(key: SiteKeyDto['key']) {
   const generate = (prefix: string) =>
     prefix + randomBytes(32).toString('base64url');
-  const apiKey = key !== 'secret' ? generate('fc_read_') : undefined;
-  const secret = key !== 'apiKey' ? generate('fc_write_') : undefined;
+  const clientId =
+    key !== 'secret' ? 'fc_id_' + randomBytes(16).toString('hex') : undefined;
+  const clientSecret = clientId ? generate('fc_client_') : undefined;
+  const secret = key !== 'client' ? generate('fc_write_') : undefined;
   return {
-    tokens: { apiKey, secret },
+    tokens: { clientId, clientSecret, secret },
     hashes: {
-      ...(apiKey ? { apiKeyHash: tokenHash(apiKey) } : {}),
+      ...(clientSecret && clientId
+        ? { clientId, clientSecretHash: tokenHash(clientSecret) }
+        : {}),
       ...(secret ? { secretHash: tokenHash(secret) } : {}),
     },
   };

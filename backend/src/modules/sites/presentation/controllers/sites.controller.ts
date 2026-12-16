@@ -9,6 +9,7 @@ import {
   SiteIdDto,
   SiteSettingsDto,
   SiteKeyDto,
+  RevokeSiteKeyDto,
 } from '../dtos/site.dto';
 
 @Controller('admin/sites')
@@ -32,6 +33,14 @@ export class SitesController {
   ) {
     return this.update.execute({ id: params.site, data });
   }
+  @Post(':site/client')
+  issueFirstClient(@Param() params: SiteIdDto) {
+    return this.rotate.execute({
+      id: params.site,
+      key: 'client',
+      initialClient: true,
+    });
+  }
   @Post(':site/rotate') rotateKeys(
     @Param() params: SiteIdDto,
     @Body() data: SiteKeyDto,
@@ -40,7 +49,7 @@ export class SitesController {
   }
   @Post(':site/revoke') revokeKeys(
     @Param() params: SiteIdDto,
-    @Body() data: SiteKeyDto,
+    @Body() data: RevokeSiteKeyDto,
   ) {
     return this.revoke.execute({ id: params.site, key: data.key });
   }

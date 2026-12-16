@@ -24,14 +24,19 @@ export class CreateSiteDto extends SiteSettingsDto {
   @Matches(sitePattern) @MaxLength(64) id!: string;
 }
 export class SiteKeyDto {
-  @IsIn(['apiKey', 'secret', 'both']) key!: 'apiKey' | 'secret' | 'both';
+  @IsIn(['client', 'secret', 'both']) key!: 'client' | 'secret' | 'both';
+}
+export class RevokeSiteKeyDto {
+  @IsIn(['apiKey', 'client', 'secret', 'both']) key!:
+    SiteKeyDto['key'] | 'apiKey';
 }
 export interface SiteDto extends CreateSiteDto {
-  hasApiKey: boolean;
+  clientId: string | null;
   hasSecret: boolean;
 }
 export interface SiteKeysDto {
   site: SiteDto;
-  apiKey?: string;
+  clientId?: string;
+  clientSecret?: string;
   secret?: string;
 }

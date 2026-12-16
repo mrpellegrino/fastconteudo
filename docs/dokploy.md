@@ -38,70 +38,86 @@ trocas de versão. O `compose.yaml` é uma opção local com porta ligada ao loo
 
 ## Variáveis de execução
 
-- `ADMIN_TOKEN` é obrigatório. Gere uma chave aleatória exclusiva de produção com
-  pelo menos 32 caracteres. A imagem aceita um arquivo `/data/.env` privado
-  (permissão 0600 do usuário node). Se a variável também estiver definida
-  no ambiente da aplicação, ela tem precedência. Mantenha a chave fora
-  do Git, dos argumentos de build, dos blogs e de qualquer variável `VITE_*`.
+Defina o login do painel nas variáveis de execução **do FastConteúdo**.
+
+```dotenv
+ADMIN_USERNAME=operador
+ADMIN_PASSWORD=
+```
+
+Escolha um usuário de até 128 caracteres e preencha a senha com 12 a 1024
+caracteres. Use um gerenciador de senhas para gerar e guardar uma senha exclusiva.
+A imagem aceita um arquivo `/data/.env` privado (permissão 0600 do usuário
+`node`). Variáveis configuradas no ambiente da aplicação têm precedência.
+Mantenha o login fora do Git, dos argumentos de build, do MCP e dos blogs.
+
+- Se a API só recebe conexões pelo Traefik, com um único salto confiável,
+  defina `TRUST_PROXY_HOPS=1` para limitar tentativas de login por IP do cliente.
+  Sem essa variável, a API usa o endereço da conexão direta. Nesse caso o limite
+  pode ser compartilhado atrás de um proxy. Mantenha a porta interna fechada ao público.
 - `CORS_ORIGINS` recebe as origens HTTPS permitidas para o painel e a mídia, separadas
-  por vírgula sem espaços, sem barra final. Inclua os blogs que usam imagens em canvas
-  no navegador. O painel usa a própria origem. Leituras de posts com `Origin` usam
-  as origens permitidas no cadastro do site. Prefira buscar posts no servidor do blog.
+  por vírgula sem espaços e sem barra final. Inclua os blogs que usam imagens em
+  canvas no navegador. A leitura de posts com Client Secret exige chamadas entre
+  servidores sem o cabeçalho `Origin`.
 - O Dockerfile define `PORT=3410`, `HOST=0.0.0.0`, `DATA_DIR=/data` e
   `FRONTEND_DIR=/app/frontend`. Mantenha esses valores. O diretório persistente
-  guarda `sites.json`, `posts.json` e `media/`. Guarde a API Key no servidor do blog e o
-  Secret na máquina do adaptador MCP, cada um em seu próprio ambiente de execução.
+  guarda `sites.json`, `posts.json` e `media/`.
 
-## Conferência e atualização
+## Atualizar uma instalação existente
 
-> [!IMPORTANT]
-> A atualização encerra a leitura anônima de posts. Planeje a troca dos clientes antes
-> de promover a versão. Preserve o volume, teste uma cópia em ambiente isolado e valide
-> a leitura autenticada. Os sites `pontok` e `biddinghand` começam sem chaves. Depois
-> da atualização, emita as chaves de produção no painel e configure os blogs. Uma
-> integração antiga sem API Key receberá HTTP 401 até ser atualizada.
+Antes de trocar a imagem, preserve o [backup do volume](#backup-e-reversão),
+o identificador do commit em execução e a configuração privada dos consumidores.
+Teste a nova versão com uma cópia isolada do volume.
 
-**Antes do primeiro deploy sobre uma instalação existente**, guarde um
-[backup do volume](#backup-e-reversão) e o identificador do commit em execução.
-Na primeira inicialização, a aplicação migra automaticamente `posts.json` de v1
-ou v2 para **v3**. O cadastro fica separado em `sites.json` v1. A aplicação
-anterior recusa o arquivo de posts v3. Planeje a janela de manutenção com o tempo
-necessário para restaurar os dados se houver uma reversão.
+1. Configure o usuário e a senha acima para a nova versão. O login anterior
+   com `ADMIN_TOKEN` deixa de funcionar. Se algum adaptador MCP usava essa
+   chave global, configure-o com o token MCP individual do site.
+2. Atualize a aplicação. A primeira inicialização migra `sites.json` para v2.
+   Se necessário, também atualiza `posts.json` para v3. Os tokens de publicação
+   individuais e as API Keys anteriores continuam ativos inicialmente.
+3. Para migrar um blog em funcionamento, siga a
+   [troca de credenciais por site](../backend/migrations/004-clients.md).
+   Emita o primeiro par pela API, configure a aplicação do blog e confira a
+   leitura antes de revogar a API Key antiga. A renovação do par pelo painel
+   invalida a chave antiga imediatamente.
 
-1. Com o volume e a chave configurados, faça o primeiro deploy e confira o commit
+## Conferir o deploy
+
+1. Com o volume e o login configurados, faça o primeiro deploy e confira o commit
    no painel do Dokploy. Verifique a saúde e a tela de entrada na URL HTTPS.
-2. Entre no painel com `ADMIN_TOKEN`. Abra [Gerenciar sites](como-usar.md#cadastrar-um-site-e-gerenciar-chaves),
-   emita as credenciais uma única vez e guarde-as em um gerenciador de segredos.
-   Consulte `/api/v1/posts?site=pontok&format=pontok-v1` com
-   `Authorization: Bearer <API Key do PontoK>`. Uma instalação nova retorna a lista vazia.
-   Sem chave, tanto essa consulta quanto `/admin/posts?site=pontok` devem retornar 401.
+2. Entre no painel com o usuário e a senha. Abra [Gerenciar sites](como-usar.md#cadastrar-um-site-e-gerenciar-chaves).
+   Na primeira instalação, emita o par do site e clique em **Copiar .env do site**.
+   Salve as três variáveis no ambiente do servidor do blog correspondente.
+   Consulte `/api/v1/posts` com [HTTP Basic](api.md#consultar-posts-publicados).
+   Uma instalação nova retorna a lista vazia. Sem credenciais, tanto essa
+   consulta quanto `/admin/posts?site=pontok` devem retornar 401.
 3. Em ambiente de ensaio, crie um rascunho e confira que não aparece na consulta do blog.
    Reinicie, entre no painel e confira texto e mídia. Arquivos de mídia são públicos,
    mesmo antes de publicar o texto.
 4. Confira o **Auto Deploy** para a branch `main`. O [provedor GitHub do Dokploy](https://docs.dokploy.com/docs/core/auto-deploy)
    permite disparar o deploy em pushes para a branch configurada. O projeto usa essa
    integração direta. Para revisar as mudanças antes do deploy, trabalhe em outra branch.
-5. Configure a URL base HTTPS, o ID e o Secret do site no [adaptador MCP](como-usar.md#conectar-o-codex-por-mcp).
+5. Configure a URL base HTTPS, o ID editorial e o token MCP do site no [adaptador MCP](como-usar.md#conectar-o-codex-por-mcp).
    Os sites devem buscar os posts em tempo de execução. Os envios pelo MCP não fazem push.
 6. Abra o [blog de demonstração local](como-usar.md#rodar-o-blog-de-demonstração)
-   com a URL do servidor e a API Key do site para conferir os publicados antes de conectar o site real.
+   com a URL do servidor e o par do site para conferir os publicados antes de conectar o site real.
 
 ## Backup e reversão
 
 Pare o único escritor e faça uma cópia consistente de **todo** o volume, incluindo
 `sites.json`, `posts.json` e `media/`. Criptografe o backup, pois ele pode incluir
-a chave em `/data/.env`. Guarde a revisão da aplicação correspondente e valide a
+o login em `/data/.env`. Guarde a revisão da aplicação correspondente e valide a
 restauração em um volume separado. Confira os cadastros, os acessos, os textos
 e os hashes das capas. Restaurar `sites.json` antigo também restaura o estado das
 credenciais daquele momento. Renove as chaves afetadas antes de reabrir o acesso.
 
-**Para voltar à v2**, consulte as [migrações](../backend/migrations) e siga estes passos.
+Para voltar à versão anterior, pare a API e preserve as gravações posteriores à
+migração. Restaure um backup em volume separado, o commit e as configurações
+compatíveis dele e dos blogs. A versão anterior do serviço recusa `sites.json`
+v2. Uma simples troca da imagem pode impedir a inicialização.
 
-1. Bloqueie a leitura externa de `/api/v1/posts` e suas subrotas no proxy, incluindo
-   o prefixo `/fastconteudo/` se houver. A aplicação antiga admite leituras anônimas.
-2. Pare a API e preserve o volume v3, inclusive as gravações posteriores à migração.
-   Restaure o backup v2 em um volume separado e use o commit daquela mesma versão.
-   Trocar somente a imagem Docker deixa o serviço indisponível com o arquivo v3.
-3. Confira os posts e a mídia na rede interna. Mantenha a restrição no proxy
-   enquanto a aplicação antiga estiver em uso. Para recuperar a leitura com API Key,
-   volte a uma versão compatível com v3 e valide as credenciais antes de reabrir o acesso.
+Confira os cadastros, os posts, a mídia e a autenticação na rede interna. Se a
+versão restaurada admitir leitura anônima de posts, bloqueie o acesso externo
+a `/api/v1/posts` e suas subrotas no proxy, incluindo o prefixo
+`/fastconteudo/` se houver. Mantenha a restrição até voltar a uma versão com
+leitura autenticada. Consulte as [migrações](../backend/migrations).

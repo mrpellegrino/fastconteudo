@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   CanActivate,
+  createParamDecorator,
   ExecutionContext,
   Injectable,
   SetMetadata,
@@ -9,51 +10,72 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { PATH_METADATA } from '@nestjs/common/constants';
-import { timingSafeEqual } from 'node:crypto';
+import { SessionsRepository } from '../modules/auth/infrastructure/repositories/sessions.repository';
+import { authPolicy } from '../modules/auth/authorization/auth.policy';
 import type { Request } from 'express';
 import { postsPolicy } from '../modules/posts/authorization/posts.policy';
 import { mediaPolicy } from '../modules/media/authorization/media.policy';
 import { sitesPolicy } from '../modules/sites/authorization/sites.policy';
 import { SiteAccess } from '../modules/sites/authorization/site-access';
 
+const readerSite = Symbol('readerSite');
+type ScopedRequest = Request & { [readerSite]?: string };
+export const PublishedQuery = createParamDecorator(
+  (_data: unknown, context: ExecutionContext) => {
+    const request = context.switchToHttp().getRequest<ScopedRequest>();
+    return { ...request.query, site: request[readerSite] };
+  },
+);
+
 export const Public = () => SetMetadata('public', true);
 
 @Injectable()
 export class AuthorizationService {
-  private readonly token: Buffer;
   private readonly policies = new Map<
     string,
     { methods: readonly string[]; access: 'reader' | 'editor' | 'admin' }
-  >(Object.entries({ ...postsPolicy, ...mediaPolicy, ...sitesPolicy }));
-  constructor(private readonly sites: SiteAccess) {
-    const value = process.env.ADMIN_TOKEN;
-    if (!value || value.length < 32)
-      throw new Error('Configure ADMIN_TOKEN com pelo menos 32 caracteres.');
-    this.token = Buffer.from(value);
-  }
-  authorize(request: Request, resource: string): void {
+  >(
+    Object.entries({
+      ...authPolicy,
+      ...postsPolicy,
+      ...mediaPolicy,
+      ...sitesPolicy,
+    }),
+  );
+  constructor(
+    private readonly sites: SiteAccess,
+    private readonly sessions: SessionsRepository,
+  ) {}
+  authorize(request: ScopedRequest, resource: string): void {
     const policy = this.policies.get(resource);
     const method = request.method === 'HEAD' ? 'GET' : request.method;
     if (!policy?.methods.includes(method)) throw new ForbiddenException();
     const token = request.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!token) throw new UnauthorizedException('Credencial inválida.');
     const site = request.params.site ?? request.query.site;
     if (policy.access === 'reader') {
       if (
-        typeof site !== 'string' ||
-        !this.sites.matches(site, 'apiKey', token)
-      )
+        token &&
+        typeof site === 'string' &&
+        this.sites.matches(site, 'apiKey', token)
+      ) {
+        const origin = request.headers.origin;
+        if (origin !== undefined && !this.sites.origins(site).includes(origin))
+          throw new ForbiddenException('Origem não autorizada.');
+        request[readerSite] = site;
+        return;
+      }
+      const owner = this.sites.clientSite(request.headers.authorization ?? '');
+      if (!owner || (site !== undefined && site !== owner))
         throw new UnauthorizedException('Credencial inválida.');
-      const origin = request.headers.origin;
-      if (origin !== undefined && !this.sites.origins(site).includes(origin))
-        throw new ForbiddenException('Origem não autorizada.');
+      if (request.headers.origin !== undefined)
+        throw new ForbiddenException(
+          'Use o Client Secret somente no servidor.',
+        );
+      request[readerSite] = owner;
       return;
     }
-    const supplied = Buffer.from(token);
-    if (
-      supplied.length === this.token.length &&
-      timingSafeEqual(supplied, this.token)
-    ) {
+    if (!token) throw new UnauthorizedException('Credencial inválida.');
+    if (this.sessions.valid(token)) {
       if (
         policy.access === 'admin' ||
         (resource === 'admin/media' && site === undefined)

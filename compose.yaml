@@ -6,7 +6,8 @@ services:
     ports:
       - "127.0.0.1:3410:3410"
     environment:
-      ADMIN_TOKEN: ${ADMIN_TOKEN:?Configure ADMIN_TOKEN no .env da raiz}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?Configure ADMIN_USERNAME no .env da raiz}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Configure ADMIN_PASSWORD no .env da raiz}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3410}
     volumes:
       - content:/data

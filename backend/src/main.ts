@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import type { CorsOptionsCallback } from '@nestjs/common/interfaces/external/cors-options.interface';
@@ -10,7 +11,11 @@ import { AppModule } from './app.module';
 import { SiteAccess } from './modules/sites/authorization/site-access';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { bodyParser: false });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
+  });
+  // Ative apenas em instalações expostas exclusivamente por um proxy confiável.
+  if (process.env.TRUST_PROXY_HOPS === '1') app.set('trust proxy', 1);
   app.use(helmet());
   // Funciona na raiz de um domínio próprio ou sob a rota exclusiva do proxy.
   const prefix = '/fastconteudo';
@@ -33,6 +38,18 @@ async function bootstrap() {
   app.use(
     '/media',
     helmet.crossOriginResourcePolicy({ policy: 'cross-origin' }),
+  );
+  app.use(
+    '/admin/login',
+    rateLimit({
+      windowMs: 60_000,
+      limit: 10,
+      skipSuccessfulRequests: true,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      message: { message: 'Muitas tentativas. Tente novamente em um minuto.' },
+    }),
+    express.json({ limit: '8kb' }),
   );
   app.use(express.json({ limit: '8mb' }));
   app.use(
@@ -86,6 +103,7 @@ async function bootstrap() {
   });
   app.useGlobalPipes(
     new ValidationPipe({
+      validateCustomDecorators: true,
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,

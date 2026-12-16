@@ -13,13 +13,9 @@ Prisma é omitido para atender a prioridade explícita do dono de banco document
 MongoDB com Prisma exigiria infraestrutura adicional. Evolução do schema permanece
 versionada em backend/migrations. Não há geração de client nem migração Prisma a validar.
 
-Autenticação: chave de serviço Bearer em variável de ambiente, mínimo 32 caracteres,
-comparação em tempo constante, no lugar de login JWT/sessão. Exceção local à regra
-backend-security, adequada ao único operador e ao cliente MCP sem usuário interativo.
-Painel mantém chave somente em memória. Não há senhas de usuário armazenadas.
-A leitura pública prevista na primeira versão foi substituída pela
-[autorização por site](002-acesso-por-site.md). Saúde e mídia seguem públicas.
-Rotacionar chave trocando ADMIN_TOKEN e reiniciando; usar HTTPS na implantação.
+A [autorização por site](002-acesso-por-site.md) substituiu a leitura pública de
+posts e o acesso administrativo por chave global da primeira versão. O painel
+usa sessão de operador. Saúde e mídia seguem públicas.
 
 Limites: banco inteiro em memória e reescrito a cada alteração; único processo escritor;
 sem histórico de revisões. Salvar um publicado o torna rascunho e remove-o da API até

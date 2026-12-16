@@ -62,3 +62,14 @@ permanentes e frontend da Fábrica LDR, com as mesmas exceções do projeto.
 
 A validação dos blogs usa cópias de ensaio. Conectar os sites e alterar as tarefas
 agendadas continuam fora desta entrega.
+
+## Acesso do painel e dos blogs em 16/12/2026
+
+O login usa `ADMIN_USERNAME` e `ADMIN_PASSWORD`. Cada blog consulta seus
+posts por HTTP Basic com o par gerado pelo FastConteúdo. O token de publicação
+do MCP continua independente. Veja [API](api.md) e [migração](../backend/migrations/004-clients.md).
+
+Build, lint, integração HTTP e MCP passaram. O ensaio Chrome cobriu cadastro,
+cópia das três variáveis, publicação, revogação, login e saída. O teste de
+migração manteve o acesso legado até o corte e conferiu o isolamento entre
+sites. A configuração Compose passou pela validação com o ambiente local.

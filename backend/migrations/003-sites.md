@@ -1,5 +1,8 @@
 # 003 — Sites e credenciais
 
+Este registro descreve a criação de `sites.json` v1. A [migração 004](004-clients.md)
+atualiza o cadastro para v2 e descreve a configuração de acesso vigente.
+
 Antes da atualização, faça uma cópia consistente do volume. Use uma réplica
 e mantenha o diretório de dados anterior. A migração é automática.
 
@@ -10,9 +13,9 @@ e mantenha o diretório de dados anterior. A migração é automática.
   Cada entrada contém ID, nome, origens e hashes separados de leitura e edição.
   Um hash nulo indica que a credencial está inativa. A aplicação rejeita um
   cadastro inválido, duplicado ou que deixe posts sem site.
-- Com o `ADMIN_TOKEN` já configurado, [emita as credenciais pelo painel](../../docs/como-usar.md#cadastrar-um-site-e-gerenciar-chaves).
-  Use a API Key no servidor do blog e o Secret no ambiente do MCP. Uma consulta
-  de posts sem chave deve retornar HTTP 401, inclusive para os sites preexistentes.
+- Na versão 1 do cadastro, o operador usava uma chave administrativa global.
+  O servidor do blog usava uma API Key e o MCP recebia uma credencial
+  individual de publicação. Uma consulta de posts sem chave retorna HTTP 401.
 
 Restaure os arquivos do mesmo backup. Voltar à versão anterior exige a cópia
 anterior do volume. Restrinja o acesso no proxy antes de servir uma versão que

@@ -11,31 +11,44 @@ const hash = z
   .string()
   .regex(/^[a-f0-9]{64}$/)
   .nullable();
+const legacySite = z
+  .object({
+    id: z.string().max(64).regex(sitePattern),
+    name: z.string().min(1).max(100),
+    origins: z.array(z.string().max(300)).max(20),
+    apiKeyHash: hash,
+    secretHash: hash,
+  })
+  .strict();
+const siteSchema = legacySite
+  .extend({
+    clientId: z
+      .string()
+      .regex(/^fc_id_[a-f0-9]{32}$/)
+      .nullable(),
+    clientSecretHash: hash,
+  })
+  .refine((site) => !!site.clientId === !!site.clientSecretHash);
 const schema = z
   .object({
-    schemaVersion: z.literal(1),
-    sites: z.array(
-      z
-        .object({
-          id: z.string().max(64).regex(sitePattern),
-          name: z.string().min(1).max(100),
-          origins: z.array(z.string().max(300)).max(20),
-          apiKeyHash: hash,
-          secretHash: hash,
-        })
-        .strict(),
-    ),
+    schemaVersion: z.literal(2),
+    sites: z.array(siteSchema),
   })
+  .strict();
+const legacy = z
+  .object({ schemaVersion: z.literal(1), sites: z.array(legacySite) })
   .strict();
 
 function initialRegistry(): z.infer<typeof schema> {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     sites: ['PontoK', 'BiddingHand'].map((name) => ({
       id: name.toLowerCase(),
       name,
       origins: [],
       apiKeyHash: null,
+      clientId: null,
+      clientSecretHash: null,
       secretHash: null,
     })),
   };
@@ -56,19 +69,35 @@ export class SitesRepository implements OnModuleInit {
     const stored = await this.file.read();
     if (stored === null && existsSync(path))
       throw new Error('Cadastro de sites vazio. Confira o backup.');
+    const previous = legacy.safeParse(stored);
     const parsed = schema.safeParse(
-      stored === null ? initialRegistry() : stored,
+      previous.success
+        ? {
+            schemaVersion: 2,
+            sites: previous.data.sites.map((site) => ({
+              ...site,
+              clientId: null,
+              clientSecretHash: null,
+            })),
+          }
+        : (stored ?? initialRegistry()),
     );
     if (!parsed.success)
       throw new Error('Cadastro de sites inválido. Confira o backup.');
+    const clients = new Set<string>();
     for (const site of parsed.data.sites) {
+      if (site.clientId) {
+        if (clients.has(site.clientId))
+          throw new Error('Client ID duplicado no banco.');
+        clients.add(site.clientId);
+      }
       if (this.current.has(site.id))
         throw new Error('Site duplicado no banco.');
       this.current.set(site.id, site);
     }
     if (!this.current.has('pontok') || !this.current.has('biddinghand'))
       throw new Error('Cadastro de sites incompleto. Confira o backup.');
-    if (stored === null) await this.file.write(parsed.data);
+    if (stored === null || previous.success) await this.file.write(parsed.data);
   }
 
   all(): SiteRecord[] {
@@ -78,6 +107,11 @@ export class SitesRepository implements OnModuleInit {
     return structuredClone(this.current.get(id));
   }
 
+  byClientId(clientId: string): SiteRecord | undefined {
+    return structuredClone(
+      [...this.current.values()].find((site) => site.clientId === clientId),
+    );
+  }
   mutate(
     id: string,
     update: (existing?: SiteRecord) => SiteRecord,
@@ -87,7 +121,7 @@ export class SitesRepository implements OnModuleInit {
       const next = new Map(this.current);
       next.set(id, site);
       // A autorização só enxerga a nova versão após a troca atômica do arquivo.
-      await this.file.write({ schemaVersion: 1, sites: [...next.values()] });
+      await this.file.write({ schemaVersion: 2, sites: [...next.values()] });
       this.current = next;
       return structuredClone(site);
     });

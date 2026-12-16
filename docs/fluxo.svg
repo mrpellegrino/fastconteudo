@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="790" viewBox="0 0 1120 790" role="img" aria-labelledby="title desc">
   <title id="title">FastConteúdo, do rascunho ao blog</title>
-  <desc id="desc">O painel cadastra sites e emite chaves. O Codex usa o Secret do site pelo MCP. O servidor NestJS persiste documentos e registros de sites no volume, junto com as imagens. Cada blog usa sua API Key no servidor para consultar os posts publicados. As imagens têm URLs públicas. O GitHub e o Dokploy atualizam o software.</desc>
+  <desc id="desc">O operador entra com usuário e senha no painel para emitir as credenciais. O Codex publica com o token MCP do site. O servidor NestJS persiste documentos e registros de sites no volume, junto com as imagens. Cada blog usa seu Client ID e Client Secret no servidor para consultar os posts publicados. As imagens têm URLs públicas. O GitHub e o Dokploy atualizam o software.</desc>
   <defs>
     <style>
       text { font-family: "Segoe UI", Arial, sans-serif; fill: #163e36; }
@@ -44,8 +44,8 @@
   <text x="793" y="153" class="detail">Sites, chaves e publicação</text>
   <path d="M926 182V242" class="line" marker-end="url(#arrow)"/>
   <path d="M573 182V242" class="line" marker-end="url(#arrow)"/>
-  <text x="588" y="217" class="note">Secret do site</text>
-  <text x="941" y="217" class="note">ADMIN_TOKEN</text>
+  <text x="588" y="217" class="note">Token MCP do site</text>
+  <text x="940" y="217" class="note">Usuário e senha</text>
 
   <rect x="38" y="250" width="1044" height="177" rx="19" fill="#123e35"/>
   <g transform="translate(65 277)">
@@ -73,9 +73,10 @@
   <path d="M194 436V508" class="line" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
   <text x="211" y="478" class="note">JSON</text>
   <text x="543" y="478" class="note">Arquivos</text>
-  <path d="M756 517V436" class="line" marker-end="url(#arrow)"/>
-  <text x="771" y="478" class="note">API Key</text>
-  <path d="M866 427V508" class="line" marker-end="url(#arrow)"/>
+  <path d="M725 517V436" class="line" marker-end="url(#arrow)"/>
+  <text x="741" y="464" class="note">Client ID e</text>
+  <text x="741" y="488" class="note">Client Secret</text>
+  <path d="M868 427V508" class="line" marker-end="url(#arrow)"/>
   <text x="882" y="478" class="note">Posts e imagens</text>
 
   <rect x="38" y="517" width="644" height="156" rx="16" fill="#e4efe8" stroke="#c3d8cf"/>
@@ -94,7 +95,7 @@
   <rect x="710" y="517" width="372" height="156" rx="16" fill="#e0f5b9" stroke="#bdd799"/>
   <text x="734" y="551" class="label">03  /  LEITURA POR SITE</text>
   <text x="734" y="593" class="name">Seus blogs</text>
-  <text x="734" y="624" class="detail">O servidor consulta os posts.</text>
+  <text x="734" y="624" class="detail">O servidor lê os posts publicados.</text>
   <text x="734" y="650" class="detail">As imagens têm URLs públicas.</text>
 
   <path d="M39 703H1081" stroke="#bfd3c8" stroke-dasharray="6 5" stroke-width="2"/>

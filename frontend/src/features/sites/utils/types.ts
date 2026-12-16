@@ -5,15 +5,16 @@ export interface SiteInput {
 }
 
 export interface Site extends SiteInput {
-  hasApiKey: boolean
+  clientId: string | null
   hasSecret: boolean
 }
 
-export type Credential = 'apiKey' | 'secret' | 'both'
+export type Credential = 'client' | 'secret' | 'both'
 export type Action = 'rotate' | 'revoke'
 export interface IssueResult {
   site: Site
-  apiKey?: string
+  clientId?: string
+  clientSecret?: string
   secret?: string
 }
 

@@ -20,6 +20,8 @@ export class CreateSiteUseCase {
         id: input.id,
         ...siteSettings(input),
         apiKeyHash: null,
+        clientId: null,
+        clientSecretHash: null,
         secretHash: null,
         ...hashes,
       };

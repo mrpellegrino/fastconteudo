@@ -1,11 +1,15 @@
-// Defina FASTCONTEUDO_API_KEY apenas no ambiente do servidor com Node 24.
-// node docs/exemplos/blog.mjs meu-blog http://127.0.0.1:3410/
+// Node.js 24 · node --env-file=.env.blog docs/exemplos/blog.mjs
 import { createServer } from 'node:http'
 
-const [site = 'pontok', endereco = 'http://127.0.0.1:3410/'] = process.argv.slice(2)
-if (site.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(site)) throw Error('Site inválido.')
-const apiKey = process.env.FASTCONTEUDO_API_KEY
-if (!apiKey?.trim()) throw Error('Configure FASTCONTEUDO_API_KEY no servidor do blog.')
+const {
+  FASTCONTEUDO_URL: endereco,
+  FASTCONTEUDO_CLIENT_ID: clientId,
+  FASTCONTEUDO_CLIENT_SECRET: clientSecret,
+} = process.env
+if (!clientId?.trim() || !clientSecret?.trim()) {
+  throw Error('Configure FASTCONTEUDO_CLIENT_ID e FASTCONTEUDO_CLIENT_SECRET no servidor do blog.')
+}
+const authorization = 'Basic ' + Buffer.from(`${clientId}:${clientSecret}`, 'utf8').toString('base64')
 if (!URL.canParse(endereco)) throw Error('Confira a URL base da API.')
 const base = new URL(endereco)
 const local = ['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname)
@@ -52,30 +56,30 @@ function pagina(res, status, titulo, conteudo) {
       figcaption,small{font-size:.88rem}pre{white-space:pre-wrap;font:inherit}
       nav{display:flex;gap:2rem}
     </style>
-    <main><a href="/">FastConteúdo · ${site}</a>
+    <main><a href="/">FastConteúdo</a>
     <h1>${texto(titulo)}</h1>${conteudo}</main></html>`)
 }
 
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://127.0.0.1:3412')
-    const slug = url.pathname.match(/^\/blog\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/)?.[1]
-    if (!slug && url.pathname !== '/') return pagina(res, 404, 'Página inexistente', '')
+    const artigo = url.pathname.match(/^\/blog\/([a-z0-9]+(?:-[a-z0-9]+)*)\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/)
+    if (!artigo && url.pathname !== '/') return pagina(res, 404, 'Página inexistente', '')
     const numero = Number(url.searchParams.get('page') ?? '1')
     if (!Number.isSafeInteger(numero) || numero < 1) return pagina(res, 400, 'Página inválida', '')
 
-    const caminho = slug
-      ? `api/v1/posts/${site}/${slug}`
-      : `api/v1/posts?site=${site}&page=${numero}&pageSize=10`
+    const caminho = artigo
+      ? `api/v1/posts/${artigo[1]}/${artigo[2]}`
+      : `api/v1/posts?page=${numero}&pageSize=10`
     const resposta = await fetch(new URL(caminho, base), {
-      headers: { Authorization: `Bearer ${apiKey}` },
+      headers: { Authorization: authorization },
       redirect: 'error', signal: AbortSignal.timeout(5000), cache: 'no-store',
     })
-    if (resposta.status === 404 && slug) return pagina(res, 404, 'Post indisponível', '')
+    if (resposta.status === 404 && artigo) return pagina(res, 404, 'Post indisponível', '')
     if (!resposta.ok) throw Error('Resposta inválida da API')
     const resultado = await resposta.json()
 
-    if (slug) {
+    if (artigo) {
       const post = resultado
       return pagina(res, 200, post.title, `<p>${texto(post.excerpt)}</p>${imagem(post)}
         <article><pre>${texto(post.content)}</pre></article><a href="/">Voltar à lista</a>`)
@@ -83,7 +87,7 @@ createServer(async (req, res) => {
 
     const { data, meta } = resultado
     const lista = data.map(post => `<article>
-      <h2><a href="/blog/${encodeURIComponent(post.slug)}/">${texto(post.title)}</a></h2>
+      <h2><a href="/blog/${encodeURIComponent(post.site)}/${encodeURIComponent(post.slug)}/">${texto(post.title)}</a></h2>
       <p>${texto(post.excerpt)}</p></article>`).join('')
     const anterior = numero > 1 ? `<a href="/?page=${numero - 1}">Anterior</a>` : ''
     const proxima = numero * meta.pageSize < meta.total ? `<a href="/?page=${numero + 1}">Próxima</a>` : ''
@@ -92,4 +96,4 @@ createServer(async (req, res) => {
   } catch {
     pagina(res, 503, 'Conteúdo indisponível', '<p>Confira a URL e se a API está no ar.</p>')
   }
-}).listen(3412, '127.0.0.1', () => console.log(`Blog local · ${site} · http://127.0.0.1:3412/`))
+}).listen(3412, '127.0.0.1', () => console.log(`Blog local · http://127.0.0.1:3412/`))

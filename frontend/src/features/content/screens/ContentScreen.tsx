@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { SiteManager } from '../../sites/screens/SiteManager'
 import { useContent } from '../hooks/useContent'
 import { PostEditor } from '../components/PostEditor'
@@ -6,7 +6,7 @@ import { PostCard } from '../components/PostCard'
 
 export function ContentScreen() {
   const model = useContent()
-  const [key, setKey] = useState('')
+  const password = useRef<HTMLInputElement>(null)
   const [managing, setManaging] = useState(false)
   const { busy, list, page } = model
 
@@ -23,14 +23,16 @@ export function ContentScreen() {
       </div>
       {!model.token ? <form className="login" onSubmit={event => {
         event.preventDefault()
-        model.login(key)
-        setKey('')
+        const data = new FormData(event.currentTarget)
+        model.login(String(data.get('username')), String(data.get('password')))
+        if (password.current) password.current.value = ''
       }}>
         <h2>Entre no seu espaço</h2>
-        <p className="muted">Use a chave administrativa configurada no serviço.</p>
-        <label>Chave de acesso
-          <input type="password" autoComplete="off" required minLength={32} disabled={busy}
-            value={key} onChange={event => setKey(event.target.value)} />
+        <label>Usuário
+          <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={128} required disabled={busy} />
+        </label>
+        <label>Senha
+          <input ref={password} name="password" type="password" autoComplete="current-password" maxLength={1024} required disabled={busy} />
         </label>
         {model.error && <div className="alert error" role="alert">{model.error}</div>}
         <button disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button>
@@ -47,6 +49,10 @@ export function ContentScreen() {
           </div>
         </div>
         {managing && <SiteManager token={model.token} sites={model.sites} current={model.site}
+          onSessionExpired={error => {
+            setManaging(false)
+            model.expireSession(error)
+          }}
           onUpdate={model.updateSite} onClose={() => setManaging(false)} />}
         {model.error && <div className="alert error" role="alert">{model.error}</div>}
         {model.notice && <div className="alert" role="status">{model.notice}</div>}

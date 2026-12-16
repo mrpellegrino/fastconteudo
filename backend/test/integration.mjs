@@ -4,12 +4,21 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
+
+function clientAuth(pair) {
+  return (
+    'Basic ' +
+    Buffer.from(pair.clientId + ':' + pair.clientSecret).toString('base64')
+  );
+}
 
 test('API: autorização, isolamento, publicação, mídia, concorrência e persistência', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'fastconteudo-test-'));
-  const token = randomBytes(32).toString('hex');
+  let token;
+  const username = 'admin',
+    password = randomBytes(32).toString('hex');
   const port = 19000 + Math.floor(Math.random() * 20000);
   const base = `http://127.0.0.1:${port}`;
   let child;
@@ -19,7 +28,8 @@ test('API: autorização, isolamento, publicação, mídia, concorrência e pers
     child = spawn(process.execPath, ['dist/main.js'], {
       env: {
         ...process.env,
-        ADMIN_TOKEN: token,
+        ADMIN_USERNAME: username,
+        ADMIN_PASSWORD: password,
         DATA_DIR: directory,
         PORT: String(port),
         HOST: '127.0.0.1',
@@ -28,14 +38,29 @@ test('API: autorização, isolamento, publicação, mídia, concorrência e pers
     });
     child.stdout.on('data', (data) => (output += data));
     child.stderr.on('data', (data) => (output += data));
-    for (let attempt = 0; attempt < 100; attempt++) {
+    let ready = false;
+    for (let attempt = 0; attempt < 400; attempt++) {
       if (child.exitCode !== null) throw new Error(`API encerrou: ${output}`);
       try {
-        if ((await fetch(`${base}/health`)).ok) return;
+        if ((await fetch(`${base}/health`)).ok) {
+          ready = true;
+          break;
+        }
       } catch {}
       await delay(100);
     }
-    throw new Error(`API não iniciou: ${output}`);
+    if (!ready) throw new Error(`API não iniciou: ${output}`);
+    if (token) assert.equal((await request('/admin/sites')).status, 401);
+    const login = await request(
+      '/fastconteudo/admin/login',
+      'POST',
+      { username, password },
+      false,
+    );
+    assert.equal(login.status, 200);
+    assert.match(login.headers.get('cache-control'), /no-store/);
+    token = (await login.json()).token;
+    assert.ok(token);
   }
   async function stop() {
     if (child && child.exitCode === null) {
@@ -56,7 +81,12 @@ test('API: autorização, isolamento, publicação, mídia, concorrência e pers
       headers: {
         ...extraHeaders,
         ...(auth
-          ? { Authorization: `Bearer ${auth === true ? token : auth}` }
+          ? {
+              Authorization:
+                typeof auth === 'object'
+                  ? clientAuth(auth)
+                  : `Bearer ${auth === true ? token : auth}`,
+            }
           : {}),
         ...(body ? { 'Content-Type': 'application/json' } : {}),
       },
@@ -80,6 +110,24 @@ test('API: autorização, isolamento, publicação, mídia, concorrência e pers
       publishedAt: '2026-01-01',
     };
     const db = join(directory, 'posts.json');
+    const oldKey = randomBytes(32).toString('hex');
+    const registryFile = join(directory, 'sites.json');
+    await writeFile(
+      registryFile,
+      JSON.stringify({
+        schemaVersion: 1,
+        sites: ['pontok', 'biddinghand'].map((id) => ({
+          id,
+          name: id,
+          origins: [],
+          apiKeyHash:
+            id === 'pontok'
+              ? createHash('sha256').update(oldKey).digest('hex')
+              : null,
+          secretHash: null,
+        })),
+      }),
+    );
     for (const schemaVersion of [1, 2]) {
       await writeFile(db, JSON.stringify({ schemaVersion, posts: [legacy] }));
       await start();
@@ -99,20 +147,99 @@ test('API: autorização, isolamento, publicação, mídia, concorrência e pers
     const registry = await request('/fastconteudo/admin/sites');
     assert.match(registry.headers.get('cache-control'), /no-store/);
     assert.deepEqual(
-      (await registry.json()).data.map((s) => [s.id, s.hasApiKey, s.hasSecret]),
+      (await registry.json()).data.map((s) => [
+        s.id,
+        !!s.clientId,
+        s.hasSecret,
+      ]),
       [
         ['pontok', false, false],
         ['biddinghand', false, false],
       ],
     );
+    assert.equal(
+      JSON.parse(await readFile(registryFile, 'utf8')).schemaVersion,
+      2,
+    );
+    const path = '/api/v1/posts?site=pontok';
+    assert.equal((await request(path, 'GET', null, oldKey)).status, 200);
+    const initial = await request('/admin/sites/pontok/client', 'POST', {});
+    assert.equal(initial.status, 201);
+    const creds = await initial.json();
+    assert.equal(
+      (await request('/admin/sites/pontok/client', 'POST', {})).status,
+      409,
+    );
+    assert.equal((await request(path, 'GET', null, oldKey)).status, 200);
+    assert.equal((await request(path, 'GET', null, creds)).status, 200);
+    await request('/admin/sites/pontok/revoke', 'POST', { key: 'apiKey' });
+    assert.equal((await request(path, 'GET', null, oldKey)).status, 401);
+    assert.equal((await request(path, 'GET', null, creds)).status, 200);
+    for (const wrong of [
+      { username, password: 'x' },
+      { username: 'x', password },
+    ]) {
+      assert.equal(
+        (await request('/admin/login', 'POST', wrong, false)).status,
+        401,
+      );
+    }
+    const other = await request(
+      '/admin/login',
+      'POST',
+      { username, password },
+      false,
+    );
+    const session = (await other.json()).token;
+    assert.equal(
+      (await request('/admin/logout', 'POST', null, session)).status,
+      204,
+    );
+    assert.equal(
+      (await request('/admin/sites', 'GET', null, session)).status,
+      401,
+    );
     const pontok = await rotate('pontok');
+    assert.equal((await request(path, 'GET', null, creds)).status, 401);
     const biddinghand = await rotate('biddinghand');
+    for (const invalid of [
+      pontok.clientSecret,
+      pontok.clientId,
+      { ...pontok, clientSecret: biddinghand.clientSecret },
+      { ...biddinghand, clientSecret: pontok.clientSecret },
+    ]) {
+      assert.equal(
+        (await request('/api/v1/posts', 'GET', null, invalid)).status,
+        401,
+      );
+    }
+    assert.equal(
+      (
+        await request(
+          '/api/v1/posts?site=pontok&site=biddinghand',
+          'GET',
+          null,
+          pontok,
+        )
+      ).status,
+      401,
+    );
+    assert.equal(
+      (await (await request('/api/v1/posts', 'GET', null, biddinghand)).json())
+        .meta.total,
+      1,
+    );
+    assert.equal(
+      (await (await request('/api/v1/posts', 'GET', null, pontok)).json()).meta
+        .total,
+      0,
+    );
     const third = await checkSites(request, data, pontok, biddinghand, rotate);
     const registryPath = join(directory, 'sites.json');
     const registryText = await readFile(registryPath, 'utf8');
     assert.ok(!registryText.includes(token));
     for (const pair of [pontok, biddinghand, third]) {
-      assert.ok(!registryText.includes(pair.apiKey));
+      assert.ok(!registryText.includes(pair.clientSecret));
       assert.ok(!registryText.includes(pair.secret));
     }
     const redirect = await fetch(base + '/fastconteudo', {
@@ -149,7 +276,7 @@ test('API: autorização, isolamento, publicação, mídia, concorrência e pers
           '/api/v1/posts/biddinghand/anterior',
           'GET',
           undefined,
-          biddinghand.apiKey,
+          biddinghand,
         )
       ).json(),
       legacy,
@@ -174,7 +301,7 @@ test('API: autorização, isolamento, publicação, mídia, concorrência e pers
           '/api/v1/posts?site=pontok&page=0',
           'GET',
           undefined,
-          pontok.apiKey,
+          pontok,
         )
       ).status,
       400,
@@ -193,14 +320,8 @@ test('API: autorização, isolamento, publicação, mídia, concorrência e pers
       200,
     );
     assert.equal(
-      (
-        await request(
-          '/api/v1/posts/pontok/teste',
-          'GET',
-          undefined,
-          pontok.apiKey,
-        )
-      ).status,
+      (await request('/api/v1/posts/pontok/teste', 'GET', undefined, pontok))
+        .status,
       404,
     );
     await request('/admin/posts/biddinghand/teste', 'PUT', {
@@ -212,12 +333,7 @@ test('API: autorização, isolamento, publicação, mídia, concorrência e pers
       201,
     );
     let list = await (
-      await request(
-        '/api/v1/posts?site=pontok',
-        'GET',
-        undefined,
-        pontok.apiKey,
-      )
+      await request('/api/v1/posts?site=pontok', 'GET', undefined, pontok)
     ).json();
     assert.equal(list.meta.total, 1);
     assert.equal(list.data[0].title, data.title);
@@ -228,7 +344,7 @@ test('API: autorização, isolamento, publicação, mídia, concorrência e pers
           '/api/v1/posts/biddinghand/teste',
           'GET',
           undefined,
-          biddinghand.apiKey,
+          biddinghand,
         )
       ).status,
       404,
@@ -276,14 +392,8 @@ test('API: autorização, isolamento, publicação, mídia, concorrência e pers
       coverImage: url,
     });
     assert.equal(
-      (
-        await request(
-          '/api/v1/posts/pontok/teste',
-          'GET',
-          undefined,
-          pontok.apiKey,
-        )
-      ).status,
+      (await request('/api/v1/posts/pontok/teste', 'GET', undefined, pontok))
+        .status,
       404,
     );
     await request('/admin/posts/pontok/teste/publish', 'POST');
@@ -296,14 +406,8 @@ test('API: autorização, isolamento, publicação, mídia, concorrência e pers
     await stop();
     await start();
     assert.equal(
-      (
-        await request(
-          '/api/v1/posts/blog-3/estreia',
-          'GET',
-          undefined,
-          third.apiKey,
-        )
-      ).status,
+      (await request('/api/v1/posts/blog-3/estreia', 'GET', undefined, third))
+        .status,
       200,
     );
     assert.equal(
@@ -340,12 +444,7 @@ test('API: autorização, isolamento, publicação, mídia, concorrência e pers
       200,
     );
     const post = await (
-      await request(
-        '/api/v1/posts/pontok/teste',
-        'GET',
-        undefined,
-        pontok.apiKey,
-      )
+      await request('/api/v1/posts/pontok/teste', 'GET', undefined, pontok)
     ).json();
     assert.equal(post.content, data.content);
     assert.equal(post.coverImage, url);
@@ -357,14 +456,8 @@ test('API: autorização, isolamento, publicação, mídia, concorrência e pers
     assert.equal(list.data.length, 3);
     await request('/admin/posts/pontok/teste/unpublish', 'POST');
     assert.equal(
-      (
-        await request(
-          '/api/v1/posts/pontok/teste',
-          'GET',
-          undefined,
-          pontok.apiKey,
-        )
-      ).status,
+      (await request('/api/v1/posts/pontok/teste', 'GET', undefined, pontok))
+        .status,
       404,
     );
     await stop();
@@ -394,7 +487,7 @@ async function checkSites(request, data, pontok, biddinghand, rotate) {
   const get = (path, auth, headers) =>
     request(path, 'GET', undefined, auth, headers);
 
-  for (const auth of [false, pontok.apiKey, pontok.secret]) {
+  for (const auth of [false, pontok, pontok.secret]) {
     assert.equal((await get(admin, auth)).status, 401);
     assert.equal((await request(admin, 'POST', third, auth)).status, 401);
     assert.equal(
@@ -416,6 +509,8 @@ async function checkSites(request, data, pontok, biddinghand, rotate) {
     { origins: ['https://example.org/foo'] },
     { origins: ['http://example.org'] },
     { origins: null },
+    { clientId: 'escolhido' },
+    { clientSecret: 'escolhido' },
     { apiKey: 'escolhida' },
   ]) {
     assert.equal(
@@ -434,38 +529,39 @@ async function checkSites(request, data, pontok, biddinghand, rotate) {
   assert.deepEqual(created.map((r) => r.status).sort(), [201, 409]);
   const response = created.find((r) => r.ok);
   assert.match(response.headers.get('cache-control'), /no-store/);
-  const { site, apiKey, secret } = await response.json();
+  const pair = await response.json();
+  const { site, clientId, clientSecret, secret } = pair;
   const allowed = 'https://noticias.example.org';
   assert.deepEqual(site, {
     id: third.id,
     name: 'Meu novo blog',
     origins: [allowed],
-    hasApiKey: true,
+    clientId,
     hasSecret: true,
   });
   assert.equal(
     new Set([
-      apiKey,
+      clientSecret,
       secret,
-      pontok.apiKey,
+      pontok.clientSecret,
       pontok.secret,
-      biddinghand.apiKey,
+      biddinghand.clientSecret,
       biddinghand.secret,
     ]).size,
     6,
   );
-  assert.equal(apiKey.length >= 43 && secret.length >= 43, true);
+  assert.equal(clientSecret.length >= 43 && secret.length >= 43, true);
   const listed = await (await request(admin)).json();
   assert.deepEqual(
     listed.data.find((s) => s.id === third.id),
     site,
   );
   assert.equal(listed.data.length, 3);
-  for (const auth of [false, secret, pontok.apiKey, pontok.secret, true]) {
+  for (const auth of [false, secret, pontok, pontok.secret, true]) {
     assert.equal((await get(posts, auth)).status, 401);
     assert.equal((await get(detail, auth)).status, 401);
   }
-  for (const auth of [false, apiKey, pontok.secret]) {
+  for (const auth of [false, pair, pontok.secret]) {
     assert.equal((await request(adminPath, 'PUT', data, auth)).status, 401);
     assert.equal((await get(adminPath, auth)).status, 401);
     assert.equal((await get('/admin/posts?site=blog-3', auth)).status, 401);
@@ -481,19 +577,20 @@ async function checkSites(request, data, pontok, biddinghand, rotate) {
   );
   assert.equal((await get(adminPath, secret, { Origin: allowed })).status, 403);
   assert.equal((await request(adminPath, 'PUT', data, secret)).status, 200);
-  assert.equal((await get(detail, apiKey)).status, 404);
-  assert.equal((await (await get(posts, apiKey)).json()).meta.total, 0);
+  assert.equal((await get(detail, pair)).status, 404);
+  assert.equal((await (await get(posts, pair)).json()).meta.total, 0);
   assert.equal(
     (await request(adminPath + '/publish', 'POST', null, secret)).status,
     201,
   );
-  const read = await get('/fastconteudo' + detail, apiKey, { Origin: allowed });
+  assert.equal((await get(detail, pair, { Origin: allowed })).status, 403);
+  const read = await get('/fastconteudo' + detail, pair);
   assert.equal(read.status, 200);
   assert.equal((await read.json()).content, data.content);
   assert.match(read.headers.get('cache-control'), /private, no-store/);
-  assert.equal(read.headers.get('access-control-allow-origin'), allowed);
-  assert.equal((await (await get(posts, apiKey)).json()).meta.total, 1);
-  const blocked = await get(posts, apiKey, {
+
+  assert.equal((await (await get(posts, pair)).json()).meta.total, 1);
+  const blocked = await get(posts, pair, {
     Origin: 'https://outro.example.org',
   });
   assert.equal(blocked.status, 403);
@@ -513,8 +610,8 @@ async function checkSites(request, data, pontok, biddinghand, rotate) {
     await (await request(admin + '/blog-3', 'PUT', changed)).json(),
     { ...site, ...changed },
   );
-  assert.equal((await get(detail, apiKey, { Origin: allowed })).status, 403);
-  assert.equal((await get(posts, apiKey)).status, 200);
+  assert.equal((await get(detail, pair, { Origin: allowed })).status, 403);
+  assert.equal((await get(posts, pair)).status, 200);
   const {
     site: _site,
     slug,
@@ -532,31 +629,36 @@ async function checkSites(request, data, pontok, biddinghand, rotate) {
     (await request(edit + '/editorial', 'PUT', item, secret)).status,
     200,
   );
-  assert.equal((await (await get(batch, apiKey)).json()).data.length, 0);
+  assert.equal((await (await get(batch, pair)).json()).data.length, 0);
   assert.equal(
     (await request(edit + '/publish', 'POST', null, secret)).status,
     201,
   );
-  assert.equal((await get(batch, pontok.apiKey)).status, 401);
-  assert.equal((await get(feed + '&include=other', apiKey)).status, 400);
+  assert.equal((await get(batch, pontok)).status, 401);
+  assert.equal((await get(feed + '&include=other', pair)).status, 400);
   assert.equal(
-    (await (await get(feed, apiKey)).json()).data[0].editorial,
+    (await (await get(feed, pair)).json()).data[0].editorial,
     undefined,
   );
-  const { data: entries, meta } = await (await get(batch, apiKey)).json();
+  const { data: entries, meta } = await (await get(batch, pair)).json();
   assert.equal(meta.total, 1);
   assert.deepEqual(entries[0].editorial, item);
   assert.equal(entries[0].content, undefined);
   await request(edit + '/unpublish', 'POST', null, secret);
-  assert.equal((await (await get(batch, apiKey)).json()).data.length, 0);
+  assert.equal((await (await get(batch, pair)).json()).data.length, 0);
   const [reader, writer] = await Promise.all([
-    rotate('blog-3', 'apiKey'),
+    rotate('blog-3', 'client'),
     rotate('blog-3', 'secret'),
   ]);
-  assert.ok(reader.apiKey && !reader.secret && writer.secret && !writer.apiKey);
-  assert.equal((await get(detail, apiKey)).status, 401);
+  assert.ok(
+    reader.clientSecret &&
+      !reader.secret &&
+      writer.secret &&
+      !writer.clientSecret,
+  );
+  assert.equal((await get(detail, pair)).status, 401);
   assert.equal((await get(adminPath, secret)).status, 401);
-  assert.equal((await get(detail, reader.apiKey)).status, 200);
+  assert.equal((await get(detail, reader)).status, 200);
   assert.equal((await get(adminPath, writer.secret)).status, 200);
   const revoked = await request(admin + '/biddinghand/revoke', 'POST', {
     key: 'secret',
@@ -569,11 +671,11 @@ async function checkSites(request, data, pontok, biddinghand, rotate) {
     401,
   );
   assert.equal(
-    (await get('/api/v1/posts?site=biddinghand', biddinghand.apiKey)).status,
+    (await get('/api/v1/posts?site=biddinghand', biddinghand)).status,
     200,
   );
   await request(admin + '/blog-3/revoke', 'POST', { key: 'both' });
-  assert.equal((await get(detail, reader.apiKey)).status, 401);
+  assert.equal((await get(detail, reader)).status, 401);
   assert.equal((await get(adminPath, writer.secret)).status, 401);
   return rotate('blog-3');
 }
