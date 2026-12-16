@@ -32,6 +32,7 @@ export class SavePostDto {
   tags!: string[];
 }
 export class ListPostsDto extends SiteIdDto {
+  @IsOptional() @IsIn(['editorial']) include?: 'editorial';
   @IsOptional()
   @IsIn(['pontok-v1', 'pontok-radar-v1', 'biddinghand-v1', 'markdown'])
   format?: Editorial['format'] | 'markdown';
@@ -75,6 +76,6 @@ export type PostSummary = Omit<Post, 'content' | 'editorial'> & {
   seo?: Extract<Editorial, { format: 'pontok-v1' }>['document']['seo'];
 };
 export interface PostList {
-  data: PostSummary[];
+  data: (PostSummary & { editorial?: Editorial })[];
   meta: { page: number; pageSize: number; total: number };
 }

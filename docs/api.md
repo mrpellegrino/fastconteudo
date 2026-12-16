@@ -87,7 +87,9 @@ As listas devolvem `data` e `meta`. A página inicial é 1 e o tamanho padrão �
 
 O parâmetro `site` é obrigatório. Acrescente `format=markdown`, `format=pontok-v1`, `format=pontok-radar-v1` ou `format=biddinghand-v1` para separar os formatos do mesmo site. As listas trazem metadados para os cartões. O detalhe traz o corpo completo.
 
-Para Markdown, renderize `content` com HTML bruto desativado ou sanitize o HTML antes da exibição. Para estruturas nativas, use `editorial.document` e `editorial.media`. Se o blog fizer cache da página final, separe as entradas por site e defina por quanto tempo uma edição ou retirada pode demorar para aparecer.
+Para carregar um catálogo estruturado no servidor, adicione `include=editorial` à lista. Uma requisição como `GET /api/v1/posts?site=pontok&format=pontok-v1&include=editorial&pageSize=100&page=1` traz cada documento original em `data[].editorial.document` junto com sua mídia em `editorial.media`, quando houver. Percorra as páginas restantes até alcançar `meta.total`. O mesmo filtro funciona com o Radar e a BiddingHand. O escopo da API Key e a regra de retornar somente publicados permanecem iguais.
+
+Para Markdown, consulte o detalhe e renderize `content` com HTML bruto desativado ou sanitize o HTML antes da exibição. Se o blog fizer cache da página final, separe as entradas por site e defina por quanto tempo uma edição ou retirada pode demorar para aparecer.
 
 ## Administração
 

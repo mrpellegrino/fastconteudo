@@ -18,7 +18,12 @@ export class ListPostsUseCase {
             (post.editorial?.format ?? 'markdown') === input.query.format) &&
           (!input.publicOnly || post.status === 'published'),
       )
-      .map(toSummary)
+      .map((post) => {
+        const summary = toSummary(post);
+        return input.query.include === 'editorial' && post.editorial
+          ? { ...summary, editorial: post.editorial }
+          : summary;
+      })
       .sort(feedOrder);
     return {
       data: posts.slice((page - 1) * pageSize, page * pageSize),

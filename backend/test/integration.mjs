@@ -515,6 +515,40 @@ async function checkSites(request, data, pontok, biddinghand, rotate) {
   );
   assert.equal((await get(detail, apiKey, { Origin: allowed })).status, 403);
   assert.equal((await get(posts, apiKey)).status, 200);
+  const {
+    site: _site,
+    slug,
+    ...item
+  } = JSON.parse(
+    await readFile(
+      new URL('../../docs/exemplos/radar.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  const edit = '/admin/posts/blog-3/' + slug;
+  const feed = posts + '&format=pontok-radar-v1';
+  const batch = feed + '&include=editorial&pageSize=100';
+  assert.equal(
+    (await request(edit + '/editorial', 'PUT', item, secret)).status,
+    200,
+  );
+  assert.equal((await (await get(batch, apiKey)).json()).data.length, 0);
+  assert.equal(
+    (await request(edit + '/publish', 'POST', null, secret)).status,
+    201,
+  );
+  assert.equal((await get(batch, pontok.apiKey)).status, 401);
+  assert.equal((await get(feed + '&include=other', apiKey)).status, 400);
+  assert.equal(
+    (await (await get(feed, apiKey)).json()).data[0].editorial,
+    undefined,
+  );
+  const { data: entries, meta } = await (await get(batch, apiKey)).json();
+  assert.equal(meta.total, 1);
+  assert.deepEqual(entries[0].editorial, item);
+  assert.equal(entries[0].content, undefined);
+  await request(edit + '/unpublish', 'POST', null, secret);
+  assert.equal((await (await get(batch, apiKey)).json()).data.length, 0);
   const [reader, writer] = await Promise.all([
     rotate('blog-3', 'apiKey'),
     rotate('blog-3', 'secret'),
