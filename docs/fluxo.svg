@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="790" viewBox="0 0 1120 790" role="img" aria-labelledby="title desc">
+  <title id="title">FastConteúdo, do rascunho ao blog</title>
+  <desc id="desc">O Codex usa o MCP local. O MCP e o painel React usam a API administrativa com chave. O servidor NestJS persiste documentos no lowdb e imagens em disco. Os blogs consultam a API pública e as imagens via HTTP. O GitHub e o Dokploy ficam no fluxo de atualização do software.</desc>
+  <defs>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #163e36; }
+      .label { font-size: 16px; font-weight: 700; letter-spacing: 2px; }
+      .name { font-size: 25px; font-weight: 700; }
+      .detail { font-size: 19px; fill: #46645e; }
+      .note { font-size: 17px; font-weight: 600; }
+      .mono { font-family: Consolas, "Liberation Mono", monospace; font-size: 19px; }
+      .white { fill: #fff; }
+      .mint { fill: #d9f5ac; }
+      .line { fill: none; stroke: #30745d; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+      .icon { fill: none; stroke: #1f654e; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+      .card { fill: #fff; stroke: #c3d8cf; stroke-width: 1.5; }
+    </style>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+      <path d="M0 0 8 4 0 8" stroke="#30745d" stroke-width="2" fill="#30745d"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="790" rx="24" fill="#f3f7f3"/>
+
+  <text x="40" y="44" class="label">01  /  CRIAÇÃO E REVISÃO</text>
+  <rect x="38" y="67" width="270" height="114" rx="16" class="card"/>
+  <g class="icon" transform="translate(60 92)">
+    <rect width="35" height="29" rx="6"/><path d="m8 9 6 5-6 5m11 0h7"/>
+  </g>
+  <text x="110" y="116" class="name">Codex</text>
+  <text x="60" y="153" class="detail">Tarefa manual ou diária</text>
+  <path d="M308 125H399" class="line" marker-end="url(#arrow)"/>
+  <text x="355" y="112" text-anchor="middle" class="note">stdio</text>
+  <rect x="408" y="67" width="330" height="114" rx="16" class="card"/>
+  <g class="icon" transform="translate(432 91)">
+    <path d="M11 1v10M23 1v10M5 11h24v4a12 12 0 0 1-24 0zM17 27v6"/>
+  </g>
+  <text x="480" y="116" class="name">Adaptador MCP</text>
+  <text x="432" y="153" class="detail">Node.js na máquina do Codex</text>
+  <rect x="770" y="67" width="312" height="114" rx="16" class="card"/>
+  <g class="icon" transform="translate(793 92)">
+    <rect width="35" height="29" rx="5"/><path d="M0 9h35M12 9v20M18 16h10M18 22h6"/>
+  </g>
+  <text x="842" y="116" class="name">Painel React</text>
+  <text x="793" y="153" class="detail">Revisão e publicação manual</text>
+  <path d="M926 182V242" class="line" marker-end="url(#arrow)"/>
+  <path d="M573 182V242" class="line" marker-end="url(#arrow)"/>
+  <text x="588" y="217" class="note">Com chave</text>
+  <text x="941" y="217" class="note">Com chave</text>
+
+  <rect x="38" y="250" width="1044" height="177" rx="19" fill="#123e35"/>
+  <g transform="translate(65 277)">
+    <rect width="43" height="43" rx="12" fill="#dbf6ac"/>
+    <path d="M14 35l4-22q1-6 9-6h4m-20 11h18" fill="none" stroke="#123e35" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <text x="124" y="307" font-size="30" font-weight="700" class="white">FastConteúdo</text>
+  <text x="344" y="306" font-size="20" class="white">API NestJS  ·  porta 3410</text>
+  <text x="1054" y="305" text-anchor="end" class="mono mint">/admin/posts  ·  /admin/media</text>
+  <path d="M66 338H1054" stroke="#477068" stroke-width="1.5"/>
+  <g transform="translate(69 363)" fill="none" stroke="#dbf6ac" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0 0h16l8 8v22H0zM16 0v9h8M6 15h12M6 22h9"/>
+  </g>
+  <text x="110" y="388" font-size="23" font-weight="600" class="white">Salvar rascunho</text>
+  <path d="M312 379H397m-9-8 9 8-9 8M680 379H765m-9-8 9 8-9 8" fill="none" stroke="#93b9a9" stroke-width="2.5" stroke-linecap="round"/>
+  <g transform="translate(435 366)" fill="none" stroke="#dbf6ac" stroke-width="2.5">
+    <path d="M0 13Q17-12 34 13 17 38 0 13Z"/><circle cx="17" cy="13" r="5"/>
+  </g>
+  <text x="482" y="388" font-size="23" font-weight="600" class="white">Revisar a prévia</text>
+  <circle cx="813" cy="379" r="15" fill="#dbf6ac"/>
+  <path d="m805 379 6 6 10-12" class="line"/>
+  <text x="843" y="388" font-size="23" font-weight="600" class="white">Publicar na API</text>
+
+  <path d="M526 436V508" class="line" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <path d="M194 436V508" class="line" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="211" y="478" class="note">JSON</text>
+  <text x="543" y="478" class="note">Arquivos</text>
+  <path d="M756 517V436" class="line" marker-end="url(#arrow)"/>
+  <text x="771" y="478" class="note">GET</text>
+  <path d="M866 427V508" class="line" marker-end="url(#arrow)"/>
+  <text x="882" y="478" class="note">Posts e imagens</text>
+
+  <rect x="38" y="517" width="644" height="156" rx="16" fill="#e4efe8" stroke="#c3d8cf"/>
+  <text x="63" y="551" class="label">02  /  VOLUME PERSISTENTE</text>
+  <path d="M351 569V649" stroke="#b5cfc0" stroke-width="1.5"/>
+  <g class="icon" transform="translate(65 577)">
+    <ellipse cx="15" cy="6" rx="15" ry="6"/><path d="M0 6v22c0 8 30 8 30 0V6M0 17c0 8 30 8 30 0"/>
+  </g>
+  <text x="110" y="604" class="name">lowdb</text>
+  <text x="64" y="641" class="mono">/data/posts.json</text>
+  <g class="icon" transform="translate(382 579)">
+    <rect width="34" height="29" rx="5"/><circle cx="24" cy="9" r="3"/><path d="m1 23 10-11 9 10 6-5 8 8"/>
+  </g>
+  <text x="432" y="604" class="name">Imagens</text>
+  <text x="381" y="641" class="mono">/data/media/</text>
+  <rect x="710" y="517" width="372" height="156" rx="16" fill="#e0f5b9" stroke="#bdd799"/>
+  <text x="734" y="551" class="label">03  /  LEITURA PÚBLICA</text>
+  <text x="734" y="593" class="name">Seus blogs</text>
+  <text x="734" y="624" class="detail">Consultam a API sem chave</text>
+  <text x="734" y="650" class="detail">e exibem o próprio layout.</text>
+
+  <path d="M39 703H1081" stroke="#bfd3c8" stroke-dasharray="6 5" stroke-width="2"/>
+  <text x="40" y="753" class="label">ATUALIZAÇÃO DO CÓDIGO</text>
+  <text x="365" y="753" font-size="21" font-weight="600">GitHub · main</text>
+  <path d="M525 746H585" class="line" marker-end="url(#arrow)"/>
+  <text x="607" y="753" font-size="21" font-weight="600">Dokploy</text>
+  <path d="M709 746H769" class="line" marker-end="url(#arrow)"/>
+  <text x="791" y="753" font-size="21" font-weight="600">Nova imagem Docker</text>
+</svg>

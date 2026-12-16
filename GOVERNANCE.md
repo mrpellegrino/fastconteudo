@@ -1,12 +1,11 @@
 # Governança
 
-Responsável: Dayvson. Confirmado no pedido desta conversa em 16/12/2026.
-Autorizado: criar e verificar localmente o projeto fastconteudo, backend, frontend,
-banco documental, armazenamento de imagens e integração MCP. O pedido seguinte
-autoriza criar e enviar o repositório privado mrpellegrino/fastconteudo, preparar
-o fluxo GitHub → Dokploy e implantar o FastConteúdo na VPS LDR para uso pessoal.
+O mantenedor de [mrpellegrino/fastconteudo](https://github.com/mrpellegrino/fastconteudo)
+administra o projeto original. Em 16/12/2026 autorizou a criação do serviço,
+sua implantação pelo GitHub no Dokploy e a abertura do código para reutilização.
+Cada instalação tem seu próprio operador, sua chave e seus dados.
 
-Codex prepara implementação, arquitetura e revisão independente. Dayvson decide
+Codex prepara implementação, arquitetura e revisão independente. O mantenedor decide
 escopo, mudanças de destino, credenciais, migração dos blogs e ativação das tarefas.
 Não há autorização recorrente para push, merge, mensagens externas ou produção.
 Decisões: docs/decisions/. Permissões de referência: plugin Fábrica LDR,

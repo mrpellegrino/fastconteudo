@@ -11,11 +11,12 @@ As duas regras manuais de envelope e erros não estão ativadas.
 NestJS e TypeScript estrito em backend; React/TypeScript estrito em frontend;
 MCP stdio em mcp. Ações de domínio em casos de uso; consultas em repositórios.
 Uma única instância escreve no banco. Nunca execute duas APIs no mesmo DATA_DIR.
-Não versionar .env, dados, imagens, credenciais ou artefatos de build.
+Não versionar .env, dados, imagens dos posts, credenciais ou artefatos de build.
+Os diagramas da documentação em docs/ fazem parte do repositório.
 
 Comandos e preparação: README.md. Verificações: npm run build e npm run lint em
 backend e frontend; npm run test:integration em backend; npm test em mcp
 (após build do backend). Revisão independente obrigatória para mudanças de comportamento.
-Remoto privado mrpellegrino/fastconteudo. A branch main é a origem de produção
-do Dokploy. Consulte docs/dokploy.md antes de mudanças de implantação.
+No repositório original mrpellegrino/fastconteudo, a branch main aciona o deploy
+do Dokploy. Cada fork precisa de sua própria configuração em docs/dokploy.md.
 Consulte docs/editorial/contrato.md e docs/editorial/analise.md para os formatos nativos.

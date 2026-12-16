@@ -1,18 +1,19 @@
 # FastConteúdo no Dokploy
 
-O repositório privado [mrpellegrino/fastconteudo](https://github.com/mrpellegrino/fastconteudo)
-contém o código do serviço. A aplicação serve o painel e a API na mesma origem.
-O MCP roda no computador que executa o Codex. O conteúdo fica em um volume persistente.
+Crie um fork de [mrpellegrino/fastconteudo](https://github.com/mrpellegrino/fastconteudo)
+para controlar as versões que chegam ao seu servidor. A aplicação serve o painel e a
+API na mesma origem. O MCP roda no computador do assistente. Os textos e as imagens
+ficam em um volume persistente do seu servidor.
 
 ## Configuração da aplicação
 
-No Dokploy, use o provedor GitHub com acesso ao repositório privado.
-Se a instalação do GitHub estiver limitada a repositórios selecionados, inclua o FastConteúdo.
+No Dokploy, conecte o provedor GitHub ao seu fork.
+Se a instalação do GitHub estiver limitada a repositórios selecionados, inclua o fork.
 Crie uma **Application** e confira as opções antes do primeiro deploy.
 
 | Campo | Valor |
 |---|---|
-| Repositório e branch | `mrpellegrino/fastconteudo` · `main` |
+| Repositório e branch | `SEU_USUARIO/fastconteudo` · `main` |
 | Build Path | `/` (raiz do repositório) |
 | Build Type | Dockerfile |
 | Dockerfile Path | `Dockerfile` |
@@ -23,8 +24,8 @@ Crie uma **Application** e confira as opções antes do primeiro deploy.
 | Mount do tipo Volume | `fastconteudo-data` em `/data`, gravável pelo usuário `node` |
 | Réplicas e atualização | 1, ordem `stop-first` na atualização e na reversão |
 
-Na VPS LDR, a aplicação `editorial` do projeto `FASTCONTEUDO` serve
-`https://biddinghand.com.br/fastconteudo/`. Configure o caminho externo
+Use um domínio próprio como `https://conteudo.exemplo.com/` ou hospede a aplicação
+sob `https://www.exemplo.com/fastconteudo/`. Para a segunda opção, configure o caminho externo
 `/fastconteudo` na porta 3410, preservando o prefixo (Strip Path desligado).
 As rotas da aplicação têm essa base pública, inclusive `/fastconteudo/health`
 e `/fastconteudo/media/...`. O healthcheck interno do Docker usa `/health`.
@@ -60,7 +61,7 @@ trocas de versão. O `compose.yaml` é uma opção local com porta ligada ao loo
    mesmo antes de publicar o texto.
 4. Confira o **Auto Deploy** para a branch `main`. O [provedor GitHub do Dokploy](https://docs.dokploy.com/docs/core/auto-deploy)
    permite disparar o deploy em pushes para a branch configurada. O projeto usa essa
-   integração direta. A branch `develop` fica disponível para trabalho.
+   integração direta. Para revisar as mudanças antes do deploy, trabalhe em outra branch.
 5. Configure a URL base HTTPS e o segredo no [adaptador MCP](../README.md#mcp-no-codex).
    Os sites devem buscar os posts em tempo de execução. Os envios pelo MCP não fazem push.
 

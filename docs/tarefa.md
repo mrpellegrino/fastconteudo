@@ -28,8 +28,8 @@ e gravação atômica de mídia. Teste HTTP cobre ambos. Parecer registrado em d
 
 ## Segunda etapa em 16/12/2026
 
-O pedido foi ampliado para preservar o acervo, preparar o repositório privado e
-instalar o serviço no Dokploy da VPS LDR. Consulte o [guia](dokploy.md).
+O pedido foi ampliado para preservar o acervo, publicar o repositório e
+instalar o serviço no Dokploy. Consulte o [guia](dokploy.md).
 
 - Gravação, publicação em ordem inversa e releitura após reinício preservaram
   92 artigos, 8 notas do Radar, ordem de exibição e bytes das 92 capas.

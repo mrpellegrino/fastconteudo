@@ -1,163 +1,159 @@
 # FastConteúdo
 
-Serviço pessoal para centralizar textos e imagens do PontoK e da BiddingHand.
-O Codex envia um rascunho pelo MCP. Após publicação, os sites podem consultar
-o artigo completo na API, mantendo seus próprios layouts.
+Publique em mais de um blog sem fazer deploy a cada artigo. O FastConteúdo recebe textos e imagens pelo **MCP do Codex** ou pelo **painel web**. Cada site consulta a API na hora de montar a página e mantém seu próprio layout.
 
-[Configurar GitHub e Dokploy](docs/dokploy.md) · [Análise dos dois blogs](docs/editorial/analise.md) · [Publicação editorial](docs/editorial/contrato.md)
+[Primeiro post](#primeiro-post) · [Dependências](#dependências) · [MCP no Codex](#mcp-no-codex) · [Referência da API](docs/api.md) · [Deploy com Dokploy](docs/dokploy.md) · [Uso do projeto](#uso-do-projeto)
 
-Backend NestJS/TypeScript estrito, painel React/Vite e lowdb 7 (JSON embarcado).
-Imagens em filesystem persistente. Sem servidor de banco, SeaweedFS ou Redis.
-Uma única instância escreve no volume. Não há medição de RAM em produção ainda.
+## Como funciona
 
-## Rodar localmente
+[![Fluxo do FastConteúdo. Codex e painel gravam na API autenticada. Os blogs leem posts publicados e imagens. O código segue um fluxo separado de deploy pelo GitHub.](docs/fluxo.svg)](docs/fluxo.svg)
 
-Use Node 24 e npm. Execute na raiz do projeto.
+1. **Crie o rascunho.** O Codex envia o texto e a capa pelo adaptador MCP. Você também pode escrever em Markdown diretamente no painel.
+2. **Revise e publique.** O painel permite conferir as prévias. A publicação libera o post na API pública. O texto continua no seu servidor, junto com as imagens.
+3. **Exiba no blog.** O site busca o artigo pelo canal e pelo slug. Com a consulta em tempo de execução, o próximo post entra no ar sem reconstruir o site.
+
+O GitHub e o Dokploy entram em cena quando você atualiza o **software**. A rotina editorial pode funcionar só com o servidor, a API e o cliente que você escolher.
+
+> [!IMPORTANT]
+> O projeto é para hospedagem própria, com um operador por instância. Cada instalação começa vazia. Gere sua própria chave e use a URL do seu servidor. O código já oferece dois canais, `pontok` e `biddinghand`, que funcionam como identificadores locais. [Veja como adaptar os canais](#como-usar-com-outros-blogs).
+
+## Primeiro post
+
+### 1. Instale e inicie
+
+Com Git, Node.js 24 e npm disponíveis, execute estes comandos na pasta onde deseja criar o projeto.
 
 ```sh
+git clone https://github.com/mrpellegrino/fastconteudo.git
+cd fastconteudo
 npm --prefix backend ci
 npm --prefix frontend ci
-npm --prefix mcp ci
 npm run setup
+npm --prefix backend run start:dev
 ```
 
-O setup cria arquivos .env ignorados pelo Git sem substituir os existentes.
-Abra backend/.env localmente e use ADMIN_TOKEN para entrar no painel.
-Nunca cole a chave em código ou em conversas.
+Em outro terminal, abra a pasta `fastconteudo` e inicie o painel.
 
-Em um terminal rode `npm --prefix backend run start:dev` (API localhost:3410).
-Em outro rode `npm --prefix frontend run dev` (painel http://localhost:3411).
-O token do painel fica somente em memória e é esquecido ao sair/recarregar.
-
-Rode `npm run build`, `npm run lint` e `npm test` na raiz.
-Testes usam portas aleatórias e diretórios temporários, sem mexer nos dados reais.
-O teste do painel é `npm --prefix frontend run test:ui` e usa Google Chrome instalado
-em modo headless, abrindo a API e o Vite em portas temporárias.
-`npm --prefix frontend run test:production` repete a jornada com os arquivos
-compilados servidos pelo próprio backend em uma única porta.
-
-## API HTTP v1
-
-A leitura pública dispensa chave.
-
-| Método | Caminho | Resultado |
-|---|---|---|
-| GET | /health | Somente estado do serviço |
-| GET | /api/v1/posts?site=pontok&format=pontok-v1&page=1&pageSize=20 | Resumos de artigos publicados e meta |
-| GET | /api/v1/posts/pontok/meu-artigo | Post completo publicado |
-| GET | /media/arquivo-hash.png | Imagem pública |
-
-As operações administrativas exigem `Authorization: Bearer <ADMIN_TOKEN>`.
-
-| Método | Caminho | Ação |
-|---|---|---|
-| GET | /admin/posts?site=pontok | Inclui rascunhos |
-| GET | /admin/posts/pontok/meu-artigo | Conteúdo completo |
-| PUT | /admin/posts/pontok/meu-artigo/editorial | Grava o documento nativo completo |
-| PUT | /admin/posts/pontok/meu-artigo | Grava um rascunho Markdown simples |
-| POST | /admin/posts/pontok/meu-artigo/publish | Publica |
-| POST | /admin/posts/pontok/meu-artigo/unpublish | Retira da leitura pública |
-| POST | /admin/media | Recebe {base64} e retorna {url,width,height} |
-
-Use `pontok` ou `biddinghand`. A chave é o par site+slug. Para os blogs, use
-o [contrato editorial](docs/editorial/contrato.md). O PUT simples aceita o seguinte corpo.
-
-```json
-{
-  "title": "Meu artigo",
-  "excerpt": "Resumo para a listagem",
-  "content": "## Conteúdo em Markdown\n\nTexto do artigo.",
-  "tags": ["gestão"],
-  "coverImage": "/media/<sha256>.png"
-}
+```sh
+npm --prefix frontend run dev
 ```
 
-`coverImage` é opcional no Markdown. Use a URL retornada pelo upload de até 5 MB em PNG, JPEG ou
-WebP verificado por assinatura. Imagens são públicas, mesmo em rascunhos.
-Listas retornam `{data: PostSummary[], meta: {page,pageSize,total}}` e o
-detalhe retorna Post. Trocas de formato na mesma chave retornam HTTP 409.
-Conteúdo Markdown não é renderizado como HTML pelo painel. Cada consumidor deve
-desabilitar HTML cru ou sanitizar o HTML resultante antes de renderizar.
+O comando `npm run setup` cria os arquivos de ambiente que faltam, gera uma chave local e prepara `mcp/uploads/`. Ele mantém as configurações que já existiam. A [saúde da API](http://127.0.0.1:3410/health) deve responder `{"status":"ok"}`.
 
-**Salvar uma edição de um post publicado o retira da API até republicar.**
-PUT é substituição completa. No Markdown, omitir capa remove sua associação. Sem exclusão ou
-histórico nesta versão. Slugs não mudam durante a edição no painel.
+<details>
+<summary><strong>Alternativa com Docker Compose</strong> · API e painel na mesma porta</summary>
+
+Depois de clonar o repositório, copie `.env.example` para `.env` na raiz. Defina `ADMIN_TOKEN` com uma chave aleatória de pelo menos 32 caracteres. Para gerar uma chave local, use um gerenciador de senhas ou o comando abaixo em um terminal privado.
+
+```sh
+docker run --rm node:24-bookworm-slim node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+docker compose up -d --build
+```
+
+Abra [http://localhost:3410](http://localhost:3410) e entre com a chave do `.env` da raiz. O Compose publica a porta apenas no próprio computador e persiste o acervo no volume `content`. O comando `docker compose down` preserva esse volume. A opção `-v` o apaga.
+
+Se já estiver rodando o backend local, pare-o antes de usar o Compose na mesma porta. Para usar o MCP com o Compose, configure `mcp/.env` com a chave do Compose e a URL `http://127.0.0.1:3410`.
+
+</details>
+
+### 2. Publique um exemplo
+
+1. Abra o [painel local](http://localhost:3411). Entre com o valor de `ADMIN_TOKEN` do arquivo `backend/.env`. No Compose, use a porta e o arquivo da seção anterior.
+2. Escolha **PontoK**. Use o slug `primeiro-post`, um título, um resumo e alguns parágrafos em Markdown. Clique em **Salvar rascunho**.
+3. Abra [a URL pública do post](http://127.0.0.1:3410/api/v1/posts/pontok/primeiro-post). Enquanto ele é rascunho, a API responde `404`.
+4. Clique em **Publicar** e recarregue a mesma URL. Agora ela retorna o JSON completo. Confira também a [lista de publicados](http://127.0.0.1:3410/api/v1/posts?site=pontok).
+
+> [!NOTE]
+> Salvar uma edição de um post publicado o retira do ar até a próxima publicação. A gravação substitui o documento inteiro. As imagens ficam públicas a partir do envio, inclusive em rascunhos.
+
+## Dependências
+
+| Componente | O que faz | Quando instalar |
+| --- | --- | --- |
+| Node.js 24 e npm | Executam a API, a compilação do painel e o adaptador MCP | Desenvolvimento local e máquina do MCP. A imagem Docker já inclui o Node |
+| NestJS, Express e TypeScript | Servem a API, verificam a chave e validam os dados com `class-validator` e Zod | `npm --prefix backend ci` |
+| lowdb 7 | Guarda os documentos em `posts.json`, com uma fila de gravação | Incluído no backend |
+| Disco local, `file-type`, `image-size` e SHA-256 | Identificam o formato, conferem dimensões e guardam os bytes originais em `media/` | Incluídos no backend. Em produção, monte um volume persistente |
+| React e Vite | Entregam o painel e as prévias dos posts | `npm --prefix frontend ci` |
+| SDK do Model Context Protocol e Zod | Conectam um assistente compatível à API por um adaptador local via `stdio` | `npm --prefix mcp ci` se quiser usar o MCP |
+| Docker Compose ou Dokploy | Executam o painel e a API juntos com o [Dockerfile](Dockerfile) | Opcionais, conforme seu ambiente |
+| Playwright e Google Chrome | Exercitam o painel em navegador real | Só para os testes de interface |
+
+O backend funciona sem servidor de banco separado, Redis ou armazenamento de objetos. O lowdb carrega o banco na memória e regrava o arquivo a cada alteração. Mantenha **um único processo de API por volume** e faça backup de `posts.json` e `media/` juntos.
 
 ## MCP no Codex
 
-O adaptador stdio usa o SDK oficial e oferece sete ferramentas. São elas
-`list_posts`, `get_post`, `upload_image`, `save_editorial_post`, `save_post`,
-`publish_post` e `unpublish_post`. O adaptador roda na máquina do Codex e
-acessa o servidor por HTTPS.
+O adaptador roda na máquina em que o Codex executa suas tarefas. Ele pode usar uma API local ou a sua instalação remota por HTTPS.
 
-No cliente, use a configuração TOML abaixo com os caminhos absolutos locais.
+```sh
+npm --prefix mcp ci
+```
+
+O setup local já prepara `mcp/.env`. Para uma instância remota, copie [mcp/.env.example](mcp/.env.example) para `mcp/.env.production`. Defina `FASTCONTEUDO_URL` com a URL base da sua instalação e `FASTCONTEUDO_TOKEN` com a chave administrativa dessa instância. Substitua os caminhos abaixo por caminhos absolutos no arquivo de configuração do Codex.
 
 ```toml
 [mcp_servers.fastconteudo]
 command = "node"
-args = ["--env-file=C:/caminho/fastconteudo/mcp/.env", "C:/caminho/fastconteudo/mcp/src/server.mjs"]
+args = ["--env-file=C:/projetos/fastconteudo/mcp/.env", "C:/projetos/fastconteudo/mcp/src/server.mjs"]
 ```
 
-Configure em mcp/.env FASTCONTEUDO_URL (URL base HTTPS em produção) e
-FASTCONTEUDO_TOKEN (mesma ADMIN_TOKEN do backend). HTTP só é aceito no loopback.
-Para separar produção e desenvolvimento, use `mcp/.env.production` no argumento
-`--env-file` do cliente de produção. O arquivo fica fora do Git.
-O serviço atende na raiz e em `/fastconteudo/`. Inclua esse caminho na URL base
-quando a aplicação dividir o domínio com um site. O MCP não segue redirecionamentos.
+Para produção, troque o arquivo de ambiente acima por `mcp/.env.production`. O MCP aceita a raiz do domínio ou o prefixo `/fastconteudo/`. Use a URL final, sem redirecionamentos. HTTP só funciona no próprio computador.
 
-Nas tarefas dos blogs, confira pauta e fontes, envie a capa com `upload_image`,
-grave com `save_editorial_post`, confira com `get_post` e só execute `publish_post`
-quando a tarefa autorizar. A ferramenta `save_post` atende textos simples em Markdown.
-Use o mesmo site+slug nas tentativas para evitar duplicatas. Não há publicação agendada
-no servidor; as tarefas do Codex continuam responsáveis pelo horário e autorização.
+| Tarefa | Ferramenta |
+| --- | --- |
+| Listar e conferir posts, inclusive rascunhos | `list_posts`, `get_post` |
+| Enviar uma imagem de `mcp/uploads/` | `upload_image` |
+| Salvar Markdown | `save_post` |
+| Salvar um artigo estruturado ou nota do Radar | `save_editorial_post` |
+| Publicar ou retirar do ar | `publish_post`, `unpublish_post` |
 
-## Conectar os blogs sem deploy diário
+Experimente em uma sessão do Codex com o MCP habilitado.
 
-É necessária uma adaptação inicial em cada blog. Os posts devem ser consultados
-na requisição (SSR ou camada de servidor com cache), não apenas no build estático.
-Para preservar SEO, meta tags, sitemap e URLs individuais também precisam refletir
-a API em tempo de execução. A configuração desses consumidores ainda está pendente.
+> Use o FastConteúdo para criar um rascunho Markdown no canal biddinghand com o slug teste-do-mcp. Escreva um parágrafo sobre atendimento, salve, releia com get_post e me mostre o resumo. Aguarde minha revisão antes de publicar.
+
+Para uma rotina diária, agende a tarefa no cliente. Informe o canal, as fontes a conferir e quando ele pode publicar. O servidor só publica mediante uma chamada explícita.
+
+## Como usar com outros blogs
+
+Cada site pode mapear um dos dois identificadores locais para sua marca. Na sua instância, `site=pontok` pode alimentar o seu primeiro blog e `site=biddinghand` o segundo. Para textos comuns, use Markdown. Você não precisa de contas nos sites de origem.
+
+Para buscar a publicação criada no exemplo, faça a consulta no servidor do seu blog, ao receber a visita. O trecho também funciona com Node.js 24 em um arquivo `.mjs`.
 
 ```js
-const base = 'https://biddinghand.com.br/fastconteudo/';
-const response = await fetch(new URL('api/v1/posts?site=pontok&format=pontok-v1', base));
-if (!response.ok) throw new Error('Conteúdo indisponível');
-const { data, meta } = await response.json();
-// Percorra meta.total usando page/pageSize para listar todos os posts.
-// A mídia vem como /media/... e precisa manter o prefixo do serviço.
-const capas = data.map(p => p.coverImage && new URL(p.coverImage.slice(1), base).href);
-// No detalhe, passe post.editorial.document ao template do blog.
+const base = new URL('http://127.0.0.1:3410/')
+const site = 'pontok'
+const slug = 'primeiro-post'
+const url = new URL(`api/v1/posts/${site}/${encodeURIComponent(slug)}`, base)
+const resposta = await fetch(url, { cache: 'no-store' })
+if (!resposta.ok) throw new Error(`Post indisponível (HTTP ${resposta.status})`)
+
+const post = await resposta.json()
+const capa = post.coverImage && new URL(post.coverImage.slice(1), base).href
+console.log(post.title, post.editorial?.document ?? post.content, capa)
 ```
 
-As respostas pedem revalidação imediata; um cache do consumidor pode atrasar publicação
-ou retirada do ar. CORS_ORIGINS deve listar os domínios dos blogs se houver fetch no
-navegador, separados por vírgula. Consulta de servidor não depende de CORS.
+Em produção, use uma base HTTPS com barra final, como `https://conteudo.exemplo.com/` ou `https://www.exemplo.com/fastconteudo/`. O trecho preserva o prefixo ao resolver a capa. As consultas públicas dispensam a chave administrativa.
 
-## Implantação
+- **Site estático** — uma integração inicial precisa levar a busca dos posts para o momento da visita. Atualize também as rotas, os metadados e o sitemap. Uma busca feita só durante o build continua exigindo deploy a cada mudança.
+- **Formatos próprios** — os modelos `pontok-v1`, `pontok-radar-v1` e `biddinghand-v1` preservam os campos dos blogs originais. Renderize `editorial.document` para manter fontes, tabelas, legendas e chamadas. Consulte o [contrato editorial](docs/editorial/contrato.md) e a [análise de 92 artigos e 8 notas](docs/editorial/analise.md).
+- **Marca e novos canais** — os nomes e links de produto são definidos no código. Consulte o [guia de adaptação](docs/api.md#personalizar-os-canais) para alterar nomes, incluir identificadores e testar seu fork.
 
-Para o servidor, siga [GitHub → Dokploy](docs/dokploy.md). O Dockerfile na raiz
-compila o painel e a API para um container, com saúde em `/health`.
+## Operação e testes
 
-Para ensaio local com Compose, copie .env.example para .env na raiz e gere ADMIN_TOKEN aleatória de pelo menos
-32 caracteres. `docker compose up -d --build` prepara um container com API + painel
-em http://localhost:3410, com volume `content` em /data. O .env do frontend deve ficar
-fora do build. VITE_API_URL vazio usa a mesma origem. Configure proxy HTTPS e domínio
-no destino antes de expor o serviço. Compose vincula a porta ao loopback por padrão.
+Consulte a [referência da API](docs/api.md) para rotas, autenticação e limites. O [guia do Dokploy](docs/dokploy.md) cobre GitHub, HTTPS, persistência, backup e reversão. O [registro da arquitetura](docs/decisions/001-persistencia.md) descreve os limites de uso.
 
-Use um processo escritor por volume. O rate limit é
-120 requisições/minuto/IP nas rotas admin e não limita leitores ou imagens públicas.
-Atrás de proxy, os acessos administrativos podem compartilhar a cota do proxy.
-Não habilitar trust proxy irrestrito. Rotacione chave no servidor e cliente juntos.
+Com as dependências dos três diretórios instaladas, rode os comandos na raiz. As suítes usam dados temporários. Os dois últimos comandos exigem Google Chrome.
 
-Faça backup consistente de /data inteiro (posts.json + media), preferencialmente com
-o serviço parado, e teste restauração em outro volume antes de depender do backup.
-`docker compose down` preserva o volume. `down -v` apaga os conteúdos.
-Cada blog ainda precisa de integração para consumir os posts durante a requisição.
+```sh
+npm run build
+npm run lint
+npm test
+npm --prefix frontend run test:ui
+npm --prefix frontend run test:production
+```
 
-## Fundação e evidências
+## Uso do projeto
 
-VISION.md, GOVERNANCE.md, docs/fundacao.md, docs/decisions/001-persistencia.md
-e docs/tarefa.md registram escopo, regras, exceções e verificações.
-Consulte também [NestJS](https://docs.nestjs.com/first-steps),
-[Vite](https://vite.dev/guide/), [lowdb](https://github.com/typicode/lowdb/tree/v7.0.1),
-[MCP SDK](https://github.com/modelcontextprotocol/typescript-sdk).
+Você pode baixar o FastConteúdo, instalar uma instância no seu servidor e adaptá-la para publicar nos seus próprios blogs. O repositório contém o software, exemplos e documentação. Cada instalação usa credenciais, imagens e textos próprios.
+
+O [pacote da raiz](package.json) indica ISC e o [backend](backend/package.json) ainda indica `UNLICENSED`. O mantenedor ainda precisa definir uma licença uniforme para redistribuição do conjunto.
