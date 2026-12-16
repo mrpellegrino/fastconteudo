@@ -115,9 +115,9 @@ Use o token MCP do site ou uma sessão do painel, ambos com Bearer. Para enviar 
 | --- | --- | --- |
 | GET | `/admin/posts?site=pontok` | Lista também os rascunhos |
 | GET | `/admin/posts/{site}/{slug}` | Lê o documento para revisão |
-| GET | `/admin/posts/{site}/schema/{format}` | Devolve `format` e o JSON Schema do corpo editorial |
-| POST | `/admin/posts/{site}/{slug}/validate` | Valida a proposta sem gravar |
-| POST | `/admin/posts/{site}/{slug}/preview` | Valida e acrescenta a prévia textual sem gravar |
+| GET | `/admin/posts/{site}/schema/{format}` | Devolve `format`, o JSON Schema em `schema` e as regras de publicação em `qualityRules` |
+| POST | `/admin/posts/{site}/{slug}/validate` | Avalia a proposta sem gravar e retorna `canPublish` e `quality` |
+| POST | `/admin/posts/{site}/{slug}/preview` | Acrescenta a prévia textual à avaliação sem gravar |
 | POST | `/admin/posts/{site}/{slug}/revision?expectedVersion={updatedAt}` | Substitui o documento estruturado publicado sem tirá-lo do ar |
 | PUT | `/admin/posts/{site}/{slug}` | Cria ou substitui um rascunho Markdown |
 | PUT | `/admin/posts/{site}/{slug}/editorial` | Grava um documento estruturado completo |
@@ -129,11 +129,21 @@ Use o token MCP do site ou uma sessão do painel, ambos com Bearer. Para enviar 
 
 As rotas de esquema, validação, prévia e revisão atendem `pontok-v1`, `pontok-radar-v1` e `biddinghand-v1`, conforme o site. Envie a `validate`, `preview`, `editorial` e `revision` o mesmo corpo JSON com `format`, `document`, `media` e, se necessário, `sourceOrder`. A capa é obrigatória nos artigos. Os [blocos opcionais](editorial/contrato.md#blocos-dos-artigos) ficam dentro das seções. `site` e `slug` identificam a rota. Preserve `document.slug` nos artigos.
 
-Em HTTP 200, `validate` retorna `valid`, `currentStatus`, `expectedVersion` e `warnings`, além de site, slug e formato. A prévia acrescenta `preview` com título, resumo, mídia se presente, estrutura das seções e texto. Nenhuma das consultas salva o post ou confirma os fatos. Imagens devem ter sido enviadas antes. Erros de estrutura retornam HTTP 400 com os caminhos em `issues`.
+Consulte `GET /admin/posts/{site}/schema/{format}` antes de criar o documento. `schema` descreve o corpo aceito e `qualityRules` informa os limites de publicação vigentes para texto, imagens e recursos do formato. Os exemplos de documentação precisam de conteúdo próprio e fontes reais. Links de demonstração como `example.org` bloqueiam a publicação.
 
-- Para criar um rascunho estruturado, use `PUT .../editorial?expectedVersion=new`. Para editar, passe o `updatedAt` lido no GET original.
+**HTTP 200 em `validate` e `preview` indica que a avaliação terminou.** Verifique `canPublish`. A resposta inclui `site`, `slug`, `format`, `currentStatus`, `expectedVersion` e `warnings` sobre o estado atual. A prévia acrescenta `preview` com título, resumo, mídia se presente, estrutura das seções e texto. As imagens devem estar enviadas antes. Nenhuma dessas consultas salva o post.
+
+| Campo | Como interpretar |
+| --- | --- |
+| `valid`, `canPublish` e `quality.canPublish` | Nas duas consultas, os três são `false` se houver algum erro de qualidade. |
+| `quality.metrics` | `words`, `sections`, `titleChars` e `summaryChars`. A contagem segue o formato. |
+| `quality.issues[]` | Cada item traz `severity`, `code`, `path`, `message` e `fix`. `actual` e `expected` são opcionais. O caminho é um array de nomes e índices a partir de zero. Corrija cada erro (`error`) e revise os avisos (`warning`), que permitem publicar. |
+
+O backend reavalia o conteúdo estruturado na publicação e na revisão. **HTTP 422** traz `message`, `canPublish: false`, `quality` e a mesma lista de pendências em `issues`. A gravação foi recusada. O rascunho ou a versão no ar permanece como estava. O adaptador MCP inclui `nextStep` e concentra as pendências em `quality.issues`. Veja o [exemplo de resposta e correção](editorial/contrato.md#corrigir-uma-proposta-pelo-mcp).
+
+- Para criar um rascunho estruturado, use `PUT .../editorial?expectedVersion=new`. Para editar, passe o `updatedAt` lido no GET original. A resposta traz o resumo, `quality` e `canPublish`. Ao criar ou atualizar um rascunho, a API admite pendências de qualidade. Sobre uma publicação, a API exige `canPublish: true` e o PUT aceito retira a página do ar.
 - Para publicar ou retirar, passe o `updatedAt` conferido em `?expectedVersion=` nas rotas `publish` ou `unpublish`. Nessas três rotas o parâmetro é opcional para compatibilidade. O PUT Markdown não o utiliza.
-- Para corrigir diretamente um post estruturado já publicado, use por exemplo `POST /admin/posts/pontok/minha-materia/revision?expectedVersion=2026-05-05T14:32:08.123Z`. Substitua a data ilustrativa pelo `updatedAt` original em UTC com milissegundos. A versão é obrigatória. A resposta HTTP 200 traz o resumo com novo `updatedAt`, mantendo `publishedAt` e o estado publicado.
+- Para corrigir diretamente um post estruturado já publicado, use por exemplo `POST /admin/posts/pontok/minha-materia/revision?expectedVersion=2026-05-05T14:32:08.123Z`. Substitua a data ilustrativa pelo `updatedAt` original em UTC com milissegundos. A versão é obrigatória. A resposta HTTP 200 traz `quality`, `canPublish` e o resumo com novo `updatedAt`, mantendo `publishedAt` e o estado publicado.
 - Em HTTP 409, releia o documento, compare as versões e revise a proposta antes de repetir. Copiar a versão mais recente sem conferir o texto pode apagar o trabalho de outra pessoa.
 
 ### Exemplo de rascunho
@@ -155,7 +165,9 @@ O slug usa letras minúsculas sem acento, números e hífens, com até 160 carac
 
 ### Imagens
 
-Envie PNG, JPEG ou WebP de até 5 MiB, em base64 puro, sem o prefixo de uma URL de dados. Para o MCP, é mais simples informar o nome do arquivo em `mcp/uploads/`. O serviço verifica a assinatura e as dimensões, calcula o SHA-256 e guarda o original sem recompressão. O caminho devolvido começa com `/media/`.
+Envie PNG, JPEG ou WebP estático de até 5 MiB e 25 megapixels, em base64 puro, sem o prefixo de uma URL de dados. Para o MCP, é mais simples informar o nome do arquivo em `mcp/uploads/`. O serviço verifica a assinatura, decodifica o arquivo com `sharp`, calcula o SHA-256 e guarda o original sem recompressão. As dimensões consideram a orientação da imagem. O caminho devolvido começa com `/media/`.
+
+Um upload aceito pode não atender aos [critérios editoriais da capa](editorial/contrato.md#regras-de-qualidade). Para os artigos, use WebP na proporção e resolução do formato. Nas imagens estruturadas, indique `decorative: true` com `alt: ""` ou `decorative: false` com uma descrição específica de pelo menos 8 caracteres. Copie `url`, `width` e `height` do upload. A verificação automática não confirma veracidade, estética ou originalidade visual.
 
 A imagem pode ser acessada por qualquer pessoa que tenha a URL, mesmo se o post estiver em rascunho ou for retirado do ar. Envie apenas arquivos próprios para divulgação.
 
@@ -163,11 +175,12 @@ A imagem pode ser acessada por qualquer pessoa que tenha a URL, mesmo se o post 
 
 | HTTP | O que verificar |
 | --- | --- |
-| 400 | Site, slug, campos, tamanho do texto, formato ou dimensões da imagem |
+| 400 | Estrutura inválida, slug, campos, limites do esquema, arquivo inválido ou dimensões divergentes. Confira `message` e os caminhos em `issues` quando presentes |
 | 401 | Credenciais, uso de Basic ou Bearer, site de destino, validade da sessão e eventual renovação |
 | 403 | Permissão para a operação e origem da chamada |
 | 404 | Caminho, site, slug ou post ainda em rascunho na consulta do blog |
 | 409 | Versão desatualizada, revisão sem post publicado ou sem versão, slug associado a outro formato, site duplicado ou par já emitido |
+| 422 | Qualidade insuficiente ao publicar, revisar ou substituir um publicado. Corrija `quality.issues` e repita `validate` e `preview` |
 | 429 | Por IP e por minuto, até 120 chamadas administrativas, 10 falhas de login e 120 falhas de autenticação na leitura. Um proxy pode compartilhar a cota entre clientes |
 
 ## Configuração

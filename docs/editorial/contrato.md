@@ -1,28 +1,102 @@
 # Publicar pelo Codex e consumir nos blogs
 
-Experimente os exemplos de [Markdown](../exemplos/markdown.json), [PontoK](../exemplos/pontok.json), [Radar](../exemplos/radar.json) e [BiddingHand](../exemplos/biddinghand.json). Antes de enviar os dois artigos estruturados, [substitua os dados da capa pelo retorno do upload](../como-usar.md#imagens-e-legendas).
+Os exemplos de [Markdown](../exemplos/markdown.json), [PontoK](../exemplos/pontok.json), [Radar](../exemplos/radar.json) e [BiddingHand](../exemplos/biddinghand.json) mostram a estrutura dos dados. São modelos fictícios e abreviados. Para publicar, adapte o conteúdo, substitua os links de exemplo por fontes e destinos verificados, confira os relacionados e [envie as imagens](../como-usar.md#imagens-e-legendas).
+
+[Fluxo do agente](#gravação-por-mcp) · [Regras por formato](#regras-de-qualidade) · [Exemplo de correção](#corrigir-uma-proposta-pelo-mcp) · [Campos](#campos-de-document) · [Blocos](#blocos-dos-artigos)
 
 ## Gravação por MCP
 
 Configure o adaptador conforme o [README](../../README.md). Em `FASTCONTEUDO_TOKEN`, use o token MCP do site. Defina também `FASTCONTEUDO_SITE` com o ID para preencher automaticamente o campo `site` e recusar outros IDs. Use o mesmo par `site` + `slug` em todas as etapas. O slug aceita até 160 caracteres, com letras minúsculas ASCII e números em grupos separados por hífen. Para o Radar, atribua uma chave estável por URL de origem.
 
-1. Comece com `get_site_config` e escolha um dos `formats`. Consulte `get_editorial_guidelines`, `get_post_template` e `get_available_blocks` com o site e o formato. O campo `template` contém um exemplo fictício. Nos formatos estruturados, `schema` descreve o corpo editorial aceito pela API. Consulte o acervo com `list_posts` até `meta.total` e confira a chave com `get_post`. Para editar, preserve todos os campos de `editorial` e guarde o `updatedAt` original.
-2. Coloque a imagem em `mcp/uploads/` ou no diretório absoluto de `FASTCONTEUDO_IMAGE_DIR`. Chame `upload_image({"site":"pontok","filename":"capa.webp"})` com o ID de destino e o nome simples do arquivo regular, sem links, até 200 caracteres. Alternativamente, troque `filename` por `base64` puro, até 7 milhões de caracteres. PNG, JPEG ou WebP de até 5 MiB. **A imagem fica pública no envio, inclusive em rascunhos.**
-3. Passe a mesma proposta completa a `validate_post` e `preview_post` com `site`, `slug`, `format`, `document`, `media` e, se aplicável, `sourceOrder`. As duas ferramentas conferem formato, campos e imagens sem gravar o post. A segunda também retorna texto e estrutura. Confira fontes, avisos e a versão original. O esquema não verifica a veracidade da matéria.
-4. Para criar um rascunho autorizado, use `save_editorial_post` com a proposta e `expectedVersion: "new"`. Para editar um rascunho existente, use o `updatedAt` original. Salvar substitui a íntegra e retira uma versão publicada do ar. Releia com `get_post`. Publique somente com autorização via `publish_post` com `site`, `slug` e o `updatedAt` do rascunho conferido em `expectedVersion`. A retirada via `unpublish_post` também aceita a versão conferida.
-5. Para corrigir diretamente uma publicação estruturada, com autorização, escolha `publish_revision` em lugar da etapa 4. Envie a proposta completa e `expectedVersion` igual ao `updatedAt` original. A troca conserva a publicação no ar. Releia com `get_post`. Em conflito 409, pare e compare as alterações antes de preparar nova revisão.
+1. **Descubra o formato.** Comece com `get_site_config`. Passe `site` e `format` a `get_editorial_guidelines` e `get_post_template`. Nos formatos estruturados, ambos devolvem `qualityRules` com os critérios vigentes da API. O segundo também traz `template` e `schema`. Para os artigos, consulte `get_available_blocks` e `get_block_schema`.
+2. **Confira o acervo.** Percorra `list_posts` até `meta.total` e consulte `get_post` pelo site e slug. Só HTTP 404 indica ausência. Ao editar, preserve os campos de `editorial` e guarde o `updatedAt` lido.
+3. **Envie a mídia autorizada.** Coloque o arquivo em `mcp/uploads/` ou no diretório absoluto de `FASTCONTEUDO_IMAGE_DIR`. Chame `upload_image({"site":"pontok","filename":"capa.webp"})` com o ID de destino e um nome simples de até 200 caracteres, sem links. Outra opção é substituir `filename` por `base64` puro de até 7 milhões de caracteres. **A imagem fica pública no envio, inclusive em rascunhos.**
+4. **Valide e revise.** Passe a proposta completa a `validate_post` com `site`, `slug`, `format`, `document`, `media` quando houver e, se aplicável, `sourceOrder`. [Corrija as pendências](#corrigir-uma-proposta-pelo-mcp) e confira a mesma proposta em `preview_post`. As duas ferramentas trabalham sem gravar. A prévia inclui o texto e a estrutura.
+5. **Escolha a operação autorizada.** Para rascunhos, use `save_editorial_post` com `expectedVersion: "new"` na criação ou o `updatedAt` lido na edição. Releia com `get_post` e confira o conteúdo. Para publicar, use `publish_post` com `site`, `slug` e o `updatedAt` do rascunho conferido em `expectedVersion`. A retirada via `unpublish_post` também aceita a versão conferida.
 
-Em `media.cover`, copie `url`, `width` e `height` devolvidos pelo upload. Inclua `decorative` e `alt` vazio para imagem decorativa ou descritivo para imagem informativa. Opcionais por imagem são `caption`, `credit` e `sourceName`. As variantes `thumbnail`, `social` e `original` seguem a mesma estrutura. O servidor confere arquivo, hash e dimensões. Apenas o Radar pode omitir `media`.
+**Para corrigir uma página no ar**, use `publish_revision` na etapa 5 com a proposta completa e `expectedVersion` igual ao `updatedAt` original. A troca autorizada mantém a página disponível e preserva `publishedAt`. Releia com `get_post`. Usar `save_editorial_post` sobre uma publicação substitui a íntegra e retira a página do ar quando a gravação é aceita.
+
+## Regras de qualidade
+
+A tabela resume as regras dos formatos estruturados. Consulte `qualityRules` na sua instalação antes de escrever. `wordCount` informa quais partes entram na contagem de cada formato. O Markdown simples usa `save_post` e segue os [limites próprios do editor](../api.md#exemplo-de-rascunho).
+
+| Formato | Texto para publicar | Capa em `media.cover` | Avisos que permitem publicar |
+| --- | --- | --- | --- |
+| `pontok-v1` | Título de 20 a 100 caracteres, resumo de 60 a 240, ao menos 300 palavras e 2 seções | WebP 3:2, mínimo de 756 × 504 px | Mais de 700 palavras ou largura abaixo dos 1.200 px recomendados. Prefira 1.200 × 800 px |
+| `biddinghand-v1` | Título de 20 a 100 caracteres, resumo de 60 a 240, 750 a 950 palavras e 6 a 8 seções | WebP 16:9, mínimo de 832 × 466 px. Prefira 832 × 468 px | Há exemplo ou lista, mas falta uma tabela ou um diálogo |
+| `pontok-radar-v1` | Título de 12 a 200 caracteres, resumo de 50 a 500 e `solution` com ao menos 30. Sem mínimo de palavras ou seções | Opcional | Resumo acima de 320 caracteres |
+
+- **PontoK.** Em `seo.related` use dois ou três slugs distintos de outras matérias `pontok-v1` publicadas no mesmo site. Para a primeira, envie `[]`. Se houver apenas uma outra publicada, use o slug dela. Só uma pode ter `featured: true`.
+- **BiddingHand.** Inclua `source` com `label` e `url` HTTPS em pelo menos uma seção. Acrescente um recurso prático em `example`, `items`, `table` ou `dialogue` ou um bloco `list`, `table` ou `dialogue`.
+- **Texto e fontes.** Use títulos de seção distintos e evite repetir o título, o resumo e parágrafos longos no mesmo documento. A validação procura repetições, preenchimento e marcadores como `Lorem ipsum`. Links de exemplo como `example.org`, `example.com` e `example.net` bloqueiam a publicação, inclusive em blocos.
+- **Arquivos.** O upload aceita PNG, JPEG ou WebP estático de até 5 MiB e 25 megapixels. O backend usa `sharp` para decodificar o arquivo e verifica o hash e as dimensões ao conferir a referência. O original é preservado. Imagens internas, variantes `thumbnail`, `social` e `original` e a capa opcional do Radar precisam de pelo menos 320 × 180 px para publicar.
+- **Capas dos artigos.** A proporção aceita desvio relativo de até 1%. O mesmo arquivo de capa de outro post publicado no site gera erro. A comparação usa o endereço baseado no SHA-256 dos bytes. Reexportar uma foto pode mudar o hash sem mudar o conteúdo visual.
+- **Descrição.** Copie `url`, `width` e `height` do upload em cada imagem. Para imagem informativa, use `decorative: false` e um `alt` específico de pelo menos 8 caracteres. Para imagem apenas decorativa, use `decorative: true` e `alt: ""`. Inclua `caption`, `credit` e `sourceName` quando disponíveis.
+
+Confira a veracidade dos fatos e a pertinência das fontes. Revise também os direitos de uso, a originalidade visual, a estética, a nitidez e o recorte de cada imagem. A validação automática não verifica esses aspectos.
+
+## Corrigir uma proposta pelo MCP
+
+Suponha que uma matéria do PontoK tenha o título “Escala” e uma capa quadrada. Com a estrutura correta, `validate_post` consegue avaliar a proposta. O trecho abaixo ilustra o relatório devolvido à IA.
+
+```json
+{
+  "valid": false,
+  "canPublish": false,
+  "quality": {
+    "canPublish": false,
+    "metrics": { "words": 360, "sections": 2, "titleChars": 6, "summaryChars": 96 },
+    "issues": [
+      {
+        "severity": "error",
+        "code": "title_short",
+        "path": ["document", "title"],
+        "message": "Título em caracteres abaixo do mínimo.",
+        "actual": 6,
+        "expected": 20,
+        "fix": "Explicite o tema e o benefício para o leitor. Faltam pelo menos 14."
+      },
+      {
+        "severity": "error",
+        "code": "cover_ratio",
+        "path": ["media", "cover"],
+        "message": "A proporção da capa não corresponde ao blog.",
+        "actual": "1200×1200",
+        "expected": "3:2",
+        "fix": "Recorte o original sem distorção para 1200×800 e envie o WebP novamente."
+      }
+    ]
+  },
+  "nextStep": "Proposta com pendências. Nenhum dado foi gravado. Não publique. Para cada item de quality.issues com severity=\"error\", siga fix no campo indicado por path. Revise os avisos. Repita validate_post e preview_post com a proposta completa até canPublish=true."
+}
+```
+
+1. Localize cada campo pelo `path`. Os índices começam em zero. Compare `actual` com `expected` quando presentes e siga `fix`. No exemplo, troque `document.title` por “Quem abre a oficina depois da troca de turnos?” se a matéria responder a essa pergunta.
+2. Recorte a capa original em 3:2, confira o enquadramento e envie o WebP com `upload_image`. Atualize os três valores de `media.cover` com o retorno. Alterar só os números no JSON gera divergência com o arquivo.
+3. Repita `validate_post` e `preview_post` com a íntegra. Se faltarem palavras, aprofunde a resposta com passos, exemplos e fontes úteis. Evite repetições para completar a contagem. Se faltar uma fonte ou imagem adequada, informe a pendência ao responsável.
+4. **Publique somente com autorização e `canPublish: true`.** Cada `error` bloqueia a publicação. Revise as recomendações com `severity: "warning"` e os avisos de estado em `warnings`. No painel, confira o relatório em [Ver prévia → Verificar qualidade](../como-usar.md#verificar-a-qualidade-no-painel).
+
+### O que ficou salvo
+
+| Retorno da API | Efeito e próxima ação |
+| --- | --- |
+| HTTP 200 em validação ou prévia | Nenhum post gravado. Leia `canPublish` mesmo quando a ferramenta conclui com sucesso. |
+| HTTP 200 ao criar ou editar rascunho estruturado | A gravação pode ter pendências. Releia com `get_post`, corrija e salve com o `updatedAt` conferido antes de publicar. |
+| HTTP 400 | Corrija a estrutura, o slug ou o arquivo apontado pela mensagem. Uma tabela com linha incompleta ou uma imagem com dimensão declarada incorreta impede até o rascunho. |
+| HTTP 409 | Releia o post, confira o formato, o estado e a versão. Compare as alterações antes de tentar de novo. |
+| HTTP 422 | A API recusou `publish_post`, `publish_revision` ou uma gravação sobre um post publicado. O conteúdo salvo e o estado anterior foram preservados. Corrija todos os erros e valide novamente. |
+
+O MCP inclui `nextStep` quando `canPublish` é falso. Um bloqueio HTTP 422 retorna `isError: true` com o relatório em `structuredContent` e em JSON em `content[0].text`. A API reavalia as regras no momento de publicar. Uma nova publicação pode, por exemplo, ter ocupado o destaque desde a prévia. A verificação não altera o acervo já publicado.
 
 ## Campos de document
 
-Todos exigem `title` de até 200 caracteres e `summary` de até 500. Datas usam `AAAA-MM-DD`. Links externos exigem HTTPS sem credenciais. Artigos exigem ainda `slug` igual ao da chave, `category` e ao menos uma seção em `sections`.
+Para salvar um rascunho, o esquema exige `title` de até 200 caracteres e `summary` de até 500. Datas usam `AAAA-MM-DD`. Links externos exigem HTTPS sem credenciais. Artigos exigem ainda `slug` igual ao da chave, `category` e ao menos uma seção em `sections`. Para publicar, valem também as [regras de qualidade](#regras-de-qualidade).
 
 Os sites novos aceitam os três formatos abaixo e Markdown. Use o ID cadastrado no campo `site` e mantenha o nome do formato em `format`. Os temas atuais do PontoK e da BiddingHand exibem apenas os formatos nativos abaixo. O Markdown é útil para o blog de demonstração e consumidores compatíveis.
 
 | Site original e formato | Demais campos |
 | --- | --- |
-| `pontok` · `pontok-v1` | `scope`, `place`, `kind`, `date`, `reviewed`, `cover` (nome sem extensão), `intro`, `example`, `checklist[]`, `solution`, `sources[{label,url}]`, `seo{query,intent,feature,related}` com 2 ou 3 relacionados distintos. Seções com `title`, `paragraphs[]` e `blocks[]` opcional. Opcionais incluem `published`, `featured`, `position`, `author`, `legalReviewer` e `reporting`. |
+| `pontok` · `pontok-v1` | `scope`, `place`, `kind`, `date`, `reviewed`, `cover` (nome sem extensão), `intro`, `example`, `checklist[]`, `solution`, `sources[{label,url}]`, `seo{query,intent,feature,related}` com relacionados conforme o acervo. Seções com `title`, `paragraphs[]` e `blocks[]` opcional. Opcionais incluem `published`, `featured`, `position`, `author`, `legalReviewer` e `reporting`. |
 | `pontok` · `pontok-radar-v1` | `outlet`, `author`, `date`, `url`, `solution`, `feature`. Envie `quote` e `speaker` juntos ou omita ambos. O slug fica apenas na chave. |
 | `biddinghand` · `biddinghand-v1` | `publishedAt`, `topic`, `introduction`, `help{obstacle,solution,goal,memory?}`. Cada seção exige `title` e conteúdo em `paragraphs[]`, `items[]`, `example`, `dialogue` (pares de interlocutor e fala), `table` (cabeçalho e linhas de mesma largura) ou `blocks[]`. Vincule a fonte à seção em `source{label,url}`. |
 

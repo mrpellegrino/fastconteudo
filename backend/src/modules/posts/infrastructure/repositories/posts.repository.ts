@@ -48,17 +48,21 @@ export class PostsRepository implements OnModuleInit {
   async mutate(
     site: string,
     slug: string,
-    update: (existing?: Post) => Post,
+    update: (
+      existing: Post | undefined,
+      posts: readonly Post[],
+    ) => Post | Promise<Post>,
   ): Promise<Post> {
     const operation = this.queue.then(async () => {
       const previous = structuredClone(this.database.data);
       const index = this.database.data.posts.findIndex(
         (post) => post.site === site && post.slug === slug,
       );
-      const post = update(
+      const post = await update(
         index < 0
           ? undefined
           : structuredClone(this.database.data.posts[index]),
+        previous.posts,
       );
       if (index < 0) this.database.data.posts.push(post);
       else this.database.data.posts[index] = post;

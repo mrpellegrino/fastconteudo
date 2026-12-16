@@ -5,12 +5,28 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
-const sampleImage =
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWVQAAAAASUVORK5CYII=";
+const sharp = createRequire(
+  new URL("../../backend/package.json", import.meta.url),
+)("sharp");
+
+async function imageData(width, height, format = "webp") {
+  const buffer = await sharp({
+    create: { width, height, channels: 3, background: "#176376" },
+  })
+    .toFormat(format)
+    .toBuffer();
+  return buffer.toString("base64");
+}
+
+// Isola a contagem de palavras sem reproduzir textos do acervo.
+function paragraph(prefix, count) {
+  return Array.from({ length: count }, (_, i) => prefix + (i + 1)).join(" ");
+}
 
 function clientAuth(pair) {
   return (
@@ -165,6 +181,7 @@ test("MCP SDK: credenciais por site, publicação, formatos e imagens", async ()
         .isError,
     );
     const nativeKey = { site: "biddinghand", slug: "guia-editorial" };
+    const sampleImage = await imageData(1, 1, "png");
     const image = await client.callTool({
       name: "upload_image",
       arguments: { base64: sampleImage },
@@ -194,12 +211,18 @@ test("MCP SDK: credenciais por site, publicação, formatos e imagens", async ()
           .isError,
       );
     }
+    const nativeCover = await client.callTool({
+      name: "upload_image",
+      arguments: { site: nativeKey.site, base64: await imageData(832, 468) },
+    });
+    assert.ok(!nativeCover.isError, nativeCover.content[0].text);
     const native = {
       format: "biddinghand-v1",
       document: {
         slug: nativeKey.slug,
-        title: "Guia editorial",
-        summary: "Resumo original",
+        title: "Como conferir uma proposta antes de fechar a venda?",
+        summary:
+          "Confira os dados essenciais da proposta e veja como obter a confirmação do cliente por escrito.",
         publishedAt: "2026-12-01",
         topic: "vendas",
         category: "Vendas",
@@ -212,27 +235,32 @@ test("MCP SDK: credenciais por site, publicação, formatos e imagens", async ()
         },
         sections: [
           {
-            title: "Uma etapa",
-            paragraphs: ["Parágrafo"],
+            title: "Confira o pedido",
+            paragraphs: [paragraph("pedido", 130)],
             dialogue: [["Pessoa", "Fala original"]],
             table: [
               ["Coluna", "Valor"],
               ["Um", "Dois"],
             ],
-            source: { label: "Fonte", url: "https://example.com/fonte" },
+            source: { label: "Sebrae", url: "https://sebrae.com.br/" },
             example: "Exemplo",
             items: ["Uma ação"],
           },
+          ...["Prazo", "Preço", "Frete", "Pagamento", "Entrega"].map(
+            (title) => ({
+              title,
+              paragraphs: [paragraph(title, 130)],
+            }),
+          ),
         ],
       },
       media: {
         cover: {
-          url: imageUrl,
-          width: 1,
-          height: 1,
+          ...JSON.parse(nativeCover.content[0].text),
           alt: "",
           decorative: true,
-          caption: "Ilustração",
+          sourceName: nativeKey.slug + ".webp",
+          caption: "A confirmação da proposta fica com a equipe de vendas.",
           credit: "Crédito original",
         },
       },
@@ -243,29 +271,56 @@ test("MCP SDK: credenciais por site, publicação, formatos e imagens", async ()
       const invoke = async (name, args = {}) => {
         const result = await ai.callTool({ name, arguments: args });
         assert.ok(!result.isError, result.content[0].text);
-        return JSON.parse(result.content[0].text);
+        const data = JSON.parse(result.content[0].text);
+        if (data.quality) assert.deepEqual(result.structuredContent, data);
+        return data;
       };
       async function denied(name, args, pattern) {
         const result = await ai.callTool({ name, arguments: args });
         assert.ok(result.isError, name);
         assert.match(result.content[0].text, pattern);
       }
+      async function blocked(name, args, report) {
+        const response = await ai.callTool({ name, arguments: args });
+        assert.ok(response.isError, name);
+        const error = JSON.parse(response.content[0].text);
+        assert.deepEqual(error, response.structuredContent);
+        assert.equal(error.statusCode, 422);
+        assert.equal(error.canPublish, false);
+        assert.match(error.message, /HTTP 422/);
+        assert.match(error.nextStep, /validate_post/);
+        assert.deepEqual(error.quality, report);
+      }
       const config = await invoke("get_site_config");
       assert.equal(config.defaultFormat, "pontok-v1");
-      const { template } = await invoke("get_post_template", {
+      const guide = await invoke("get_editorial_guidelines");
+      assert.ok(guide.qualityRules);
+      const { template, qualityRules } = await invoke("get_post_template", {
         format: config.defaultFormat,
       });
+      assert.deepEqual(qualityRules, guide.qualityRules);
       const keywords = (await invoke("get_available_blocks")).blocks;
       assert.equal(keywords.length, 10);
       const blocks = [];
       for (const { type } of keywords) {
         const { example, schema } = await invoke("get_block_schema", { type });
         assert.equal(schema.properties.type.const, type);
-        if (type === "image") example.image = { ...native.media.cover };
+        if (type === "image")
+          example.image = {
+            ...JSON.parse(local.content[0].text),
+            alt: "Horário de entrega registrado na agenda da oficina.",
+            decorative: false,
+          };
         blocks.push(example);
       }
-      template.media.cover = native.media.cover;
+      template.media.cover = {
+        ...blocks.find((b) => b.type === "image").image,
+      };
       template.document.sections[0].blocks = blocks;
+      template.slug = template.document.slug = "conferir-escala-oficina";
+      template.document.cover = "abertura-oficina";
+      template.document.title = "Escala";
+      template.document.summary = "Resumo";
       const ref = { slug: template.slug };
       const reserved = structuredClone(template);
       reserved.document.slug = reserved.slug = "guias";
@@ -290,9 +345,91 @@ test("MCP SDK: credenciais por site, publicação, formatos e imagens", async ()
       badLink.document.sections[0].blocks.find((b) => b.type === "cta").url =
         "https://example.org/a\\b";
       await denied("validate_post", badLink, /HTTPS/);
-      assert.ok((await invoke("validate_post", template)).valid);
+      const failed = await invoke("validate_post", template);
+      assert.equal(failed.canPublish, false);
+      assert.equal(failed.quality.canPublish, false);
+      assert.ok(failed.quality.metrics);
+      assert.match(failed.nextStep, /validate_post/);
+      const issues = failed.quality.issues.filter(
+        (i) => i.severity === "error",
+      );
+      assert.ok(issues.length > 8, "Todos os erros devem chegar ao agente");
+      for (const issue of issues) {
+        assert.ok(issue.code && issue.message && issue.fix);
+        assert.ok(Array.isArray(issue.path));
+      }
+      for (const field of [
+        "document.title",
+        "document.summary",
+        "media.cover",
+        "document.sections.0.blocks." +
+          blocks.findIndex((b) => b.type === "image") +
+          ".image",
+      ]) {
+        assert.ok(
+          issues.some((i) => i.path.join(".").startsWith(field)),
+          field,
+        );
+      }
+      assert.ok(issues.some((i) => "actual" in i && "expected" in i));
+      const failedPreview = await invoke("preview_post", template);
+      assert.deepEqual(failedPreview.quality, failed.quality);
+      assert.equal(failedPreview.canPublish, false);
+      assert.equal(failedPreview.expectedVersion, "new");
+      await denied("get_post", ref, /HTTP 404/);
+      const incomplete = await invoke("save_editorial_post", {
+        ...template,
+        expectedVersion: "new",
+      });
+      assert.equal(incomplete.status, "draft");
+      assert.equal(incomplete.canPublish, false);
+      assert.match(incomplete.nextStep, /Rascunho salvo/);
+      assert.deepEqual(incomplete.quality, failed.quality);
+      await blocked(
+        "publish_post",
+        {
+          ...ref,
+          expectedVersion: incomplete.updatedAt,
+        },
+        failed.quality,
+      );
+      assert.equal((await readPosts("/pontok/" + ref.slug, pk)).status, 404);
+      const unfinished = structuredClone(template);
+      const { document } = template;
+      document.title = "Quem abre a oficina depois da troca de turnos?";
+      document.summary =
+        "A entrega foi antecipada. Veja como combinar uma nova janela de recebimento com a equipe e o fornecedor.";
+      document.sources = [{ label: "PontoK", url: "https://pontok.com.br/" }];
+      document.seo.related = [];
+      document.sections.push({
+        title: "Como comunicar a mudança ao fornecedor?",
+        paragraphs: [paragraph("recebimento", 120), paragraph("horário", 120)],
+      });
+      const quote = blocks.find((b) => b.type === "quote");
+      quote.source = document.sources[0];
+      quote.author = "Equipe da oficina";
+      blocks.find((b) => b.type === "cta").url = "https://pontok.com.br/";
+      Object.assign(
+        blocks.find((b) => b.type === "image").image,
+        await invoke("upload_image", { base64: await imageData(640, 360) }),
+        { caption: "A agenda registra a entrega prevista para a manhã." },
+      );
+      template.media.cover = {
+        ...(await invoke("upload_image", {
+          base64: await imageData(1200, 800),
+        })),
+        alt: "Equipe da oficina recebe a entrega ao abrir o portão.",
+        decorative: false,
+        sourceName: document.cover + ".webp",
+      };
+      const validation = await invoke("validate_post", template);
+      assert.ok(
+        validation.valid && validation.canPublish,
+        JSON.stringify(validation.quality),
+      );
       const prior = await invoke("preview_post", template);
-      assert.equal(prior.expectedVersion, "new");
+      assert.equal(prior.expectedVersion, incomplete.updatedAt);
+      assert.equal(prior.canPublish, true);
       assert.ok(
         prior.preview.text.includes(
           blocks.find((b) => b.type === "callout").title,
@@ -302,11 +439,11 @@ test("MCP SDK: credenciais por site, publicação, formatos e imagens", async ()
         prior.preview.outline[0].blocks,
         blocks.map((b) => b.type),
       );
-      await denied("get_post", ref, /HTTP 404/);
       const draft = await invoke("save_editorial_post", {
         ...template,
         expectedVersion: prior.expectedVersion,
       });
+      assert.ok(draft.canPublish);
       await denied(
         "save_editorial_post",
         { ...template, expectedVersion: "new" },
@@ -328,7 +465,8 @@ test("MCP SDK: credenciais por site, publicação, formatos e imagens", async ()
         { ...ref, expectedVersion: reread.updatedAt },
         /HTTP 409/,
       );
-      template.document.title = "Versão revisada";
+      template.document.title =
+        "Quem recebe a entrega após uma troca de turnos?";
       assert.equal(
         (await invoke("preview_post", template)).currentStatus,
         "published",
@@ -336,6 +474,22 @@ test("MCP SDK: credenciais por site, publicação, formatos e imagens", async ()
       const pathAI = "/pontok/" + ref.slug;
       const readArticle = async () => (await readPosts(pathAI, pk)).json();
       assert.equal((await readArticle()).title, reread.title);
+      const invalidRevision = await invoke("validate_post", unfinished);
+      for (const name of ["publish_revision", "save_editorial_post"]) {
+        await blocked(
+          name,
+          {
+            ...unfinished,
+            expectedVersion: published.updatedAt,
+          },
+          invalidRevision.quality,
+        );
+        assert.equal((await readArticle()).title, reread.title);
+        assert.equal(
+          (await invoke("get_post", ref)).updatedAt,
+          published.updatedAt,
+        );
+      }
       await denied(
         "publish_revision",
         { ...invalid, expectedVersion: published.updatedAt },
@@ -359,11 +513,31 @@ test("MCP SDK: credenciais por site, publicação, formatos e imagens", async ()
       });
     }
     await checkAgentJourney();
+    const withoutTable = structuredClone(native);
+    delete withoutTable.document.sections[0].table;
+    delete withoutTable.document.sections[0].dialogue;
+    const advisory = await client.callTool({
+      name: "validate_post",
+      arguments: { ...nativeKey, ...withoutTable },
+    });
+    assert.ok(!advisory.isError, advisory.content[0].text);
+    assert.equal(advisory.structuredContent.canPublish, true);
+    assert.ok(
+      advisory.structuredContent.quality.issues.some(
+        (issue) => issue.severity === "warning" && issue.fix,
+      ),
+    );
+    assert.equal(advisory.structuredContent.nextStep, undefined);
     const nativeSaved = await client.callTool({
       name: "save_editorial_post",
       arguments: { ...nativeKey, ...native },
     });
     assert.ok(!nativeSaved.isError, nativeSaved.content[0].text);
+    assert.equal(
+      nativeSaved.structuredContent.canPublish,
+      true,
+      nativeSaved.content[0].text,
+    );
     const nativeRead = await client.callTool({
       name: "get_post",
       arguments: nativeKey,
@@ -401,12 +575,13 @@ test("MCP SDK: credenciais por site, publicação, formatos e imagens", async ()
       format: "pontok-radar-v1",
       sourceOrder: 0,
       document: {
-        title: "Nota",
-        summary: "Contexto",
+        title: "Como conferir o registro de ponto?",
+        summary:
+          "A equipe pode identificar divergências no registro antes de encerrar o expediente.",
         date: "2026-12-01",
         outlet: "Revista",
         author: "Autora",
-        url: "https://example.org/noticia",
+        url: "https://www.gov.br/trabalho-e-emprego/pt-br",
         feature: "ponto",
         solution: "Confira os registros no PontoK.",
         quote: "Trecho",
@@ -426,6 +601,11 @@ test("MCP SDK: credenciais por site, publicação, formatos e imagens", async ()
       arguments: radarKey,
     });
     assert.deepEqual(JSON.parse(radarRead.content[0].text).editorial, radar);
+    const radarPublished = await client.callTool({
+      name: "publish_post",
+      arguments: radarKey,
+    });
+    assert.ok(!radarPublished.isError, radarPublished.content[0].text);
     const radarList = await client.callTool({
       name: "list_posts",
       arguments: { site: "pontok", format: "pontok-radar-v1" },

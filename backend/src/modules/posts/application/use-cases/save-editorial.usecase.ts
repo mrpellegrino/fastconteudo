@@ -1,3 +1,5 @@
+import { assessQuality, ensurePublishable } from '../editorial-quality';
+import type { QualityReport } from '../quality-rules';
 import { ConflictException, Injectable } from '@nestjs/common';
 import { VerifyImagesUseCase } from '../../../media/application/verify-images.usecase';
 import { articleText, toSummary } from '../editorial';
@@ -21,16 +23,17 @@ export class SaveEditorialUseCase {
     data: unknown;
     expectedVersion?: string;
     publishRevision?: boolean;
-  }): Promise<PostSummary> {
+  }): Promise<PostSummary & { quality: QualityReport; canPublish: boolean }> {
     const editorial = await validateEditorial(
       input.key,
       input.data,
       this.verifyImages,
     );
+    let quality!: QualityReport;
     const post = await this.repository.mutate(
       input.key.site,
       input.key.slug,
-      (existing) => {
+      (existing, posts) => {
         if (
           input.publishRevision &&
           (!input.expectedVersion || existing?.status !== 'published')
@@ -40,6 +43,9 @@ export class SaveEditorialUseCase {
           );
         checkVersion(existing, input.expectedVersion);
         checkFormat(existing, editorial);
+        quality = assessQuality(input.key, editorial, posts);
+        if (input.publishRevision || existing?.status === 'published')
+          ensurePublishable(quality);
         if (
           existing?.editorial?.sourceOrder !== undefined &&
           editorial.sourceOrder === undefined
@@ -65,6 +71,6 @@ export class SaveEditorialUseCase {
         } satisfies Post;
       },
     );
-    return toSummary(post);
+    return { ...toSummary(post), quality, canPublish: quality.canPublish };
   }
 }

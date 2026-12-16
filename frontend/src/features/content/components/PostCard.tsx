@@ -2,6 +2,7 @@ import type { PostSummary } from '../utils/types'
 import type { useContent } from '../hooks/useContent'
 import { apiUrl } from '../../../common/http'
 import { dateLabel } from '../utils/editorial'
+import { QualityReport } from './QualityReport'
 
 export function PostCard({ post, model }: { post: PostSummary; model: ReturnType<typeof useContent> }) {
   const image = post.media?.thumbnail ?? post.media?.cover
@@ -33,5 +34,7 @@ export function PostCard({ post, model }: { post: PostSummary; model: ReturnType
         {published ? 'Retirar do ar' : 'Publicar'}
       </button>
     </div>
+    {model.diagnostic?.target === 'card' && model.diagnostic.slug === post.slug &&
+      <QualityReport report={model.diagnostic.report} blocked />}
   </article>
 }

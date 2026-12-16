@@ -45,7 +45,7 @@ async function seedEditorial(page, base, token) {
   };
   const thumbnail = await image(416, 234, 'Miniatura de teste');
   const inline = {
-    ...(await image(608, 342, 'Detalhe do desenho')),
+    ...(await image(304, 171, 'Detalhe do desenho')),
     caption: 'Confirmação do acabamento.',
     credit: 'Equipe da loja',
   };
@@ -148,12 +148,12 @@ async function seedEditorial(page, base, token) {
     format: 'pontok-radar-v1',
     document: {
       title: 'Um alerta do Radar',
-      summary: 'Resumo da entrevista.',
+      summary: 'A equipe de atendimento simulou uma troca de turno e anotou como cada pessoa confere os registros do dia. As dúvidas mais frequentes apareceram ao comparar os horários planejados com os horários efetivos. A entrevista detalha como os supervisores revisam as diferenças e que informações ajudam os colegas a acompanhar a rotina.',
       date: '2026-01-02',
       feature: 'ponto',
       outlet: 'Portal de teste',
       author: 'Redação do portal',
-      url: 'https://example.org/radar',
+      url: 'https://www.pontok.app.br/blog/',
       quote: 'Trecho da entrevista',
       speaker: 'Entrevistada',
       solution: 'Confira os registros no PontoK.',
@@ -174,16 +174,48 @@ async function checkWidths(page) {
   }
 }
 
+async function checkQuality(page, preview, post, canPublish) {
+  const [response] = await Promise.all([
+    page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith(`/${post.site}/${post.slug}/validate`)),
+    preview.getByRole('button', { name: 'Verificar qualidade' }).click(),
+  ]);
+  assert.deepEqual(response.request().postDataJSON(), post.editorial);
+  assert.equal(response.status(), 200);
+  const { quality } = await response.json();
+  assert.equal(quality.canPublish, canPublish, JSON.stringify(quality.issues));
+  const report = preview.getByRole('status', { name: 'Qualidade editorial' });
+  await report.waitFor();
+  assert.ok((await report.innerText()).includes(quality.metrics.words + ' palavras'));
+  const severity = canPublish ? 'warning' : 'error';
+  const issues = quality.issues.filter(item => item.severity === severity);
+  assert.ok(issues.length > 0);
+  assert.equal(await report.getByText(canPublish ? 'Aviso' : 'Erro', { exact: true }).count(), issues.length);
+  assert.ok((await report.innerText()).includes(issues[0].fix));
+  if (canPublish) {
+    assert.equal(await report.getByText('Erro', { exact: true }).count(), 0);
+    await report.getByText('Sem impedimentos para publicar').waitFor();
+  } else {
+    await report.getByText('Corrija antes de publicar').waitFor();
+    await report.getByText(/document\.sections\[0\]\.blocks\[2\]\.image/).first().waitFor();
+  }
+  await checkWidths(page);
+}
+
 async function checkEditorial(page, base, token) {
   const { cover, thumbnail, inline } = await seedEditorial(page, base, token);
   const button = (name) => page.getByRole('button', { name, exact: true });
   const preview = page.getByRole('article', { name: 'Prévia editorial' });
   const card = (title) => page.locator('.post-card').filter({ hasText: title });
   async function open(title) {
-    await card(title).getByRole('button', { name: 'Ver prévia' }).click();
+    const [response] = await Promise.all([
+      page.waitForResponse(r => r.request().method() === 'GET' && r.url().includes('/admin/posts/')),
+      card(title).getByRole('button', { name: 'Ver prévia' }).click(),
+    ]);
     await preview.getByRole('heading', { name: title }).waitFor();
+    assert.equal(await preview.getByRole('status', { name: 'Qualidade editorial' }).count(), 0);
     assert.equal(await button('Salvar rascunho').count(), 0);
     assert.equal(await button('Aguarde…').count(), 0);
+    return response.json();
   }
 
   await button('BiddingHand').click();
@@ -202,7 +234,7 @@ async function checkEditorial(page, base, token) {
     1,
     'Clicar na aba ativa preserva os cards',
   );
-  await open('Como organizar pedidos?');
+  const shortGuide = await open('Como organizar pedidos?');
   const illustration = preview.getByRole('img', { name: cover.alt });
   assert.equal(
     await illustration.evaluate((image) => image.src),
@@ -243,11 +275,26 @@ async function checkEditorial(page, base, token) {
       .getAttribute('href'),
     'https://biddinghand.com.br/#calculadora',
   );
-  await checkWidths(page);
+  await checkQuality(page, preview, shortGuide, false);
   await button('Novo post').click();
   await page.getByLabel('Slug', { exact: true }).waitFor();
   assert.equal(await page.getByLabel('Slug', { exact: true }).inputValue(), '');
   assert.ok(await button('Salvar rascunho').isEnabled());
+
+  const draft = page.getByLabel('Título', { exact: true });
+  await draft.fill('Outra ideia em andamento');
+  const [rejected] = await Promise.all([
+    page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/guia-teste/publish')),
+    commercialCard.getByRole('button', { name: 'Publicar', exact: true }).click(),
+  ]);
+  assert.equal(rejected.status(), 422);
+  const { quality } = await rejected.json();
+  const report = commercialCard.getByRole('alert', { name: 'Qualidade editorial' });
+  await report.getByText('Publicação bloqueada. O rascunho foi mantido.').waitFor();
+  assert.ok((await report.innerText()).includes(quality.issues[0].fix));
+  assert.equal(await draft.inputValue(), 'Outra ideia em andamento');
+  await commercialCard.getByText('Rascunho', { exact: true }).waitFor();
+  await checkWidths(page);
 
   await button('PontoK').click();
   await open('Como conferir um relatório?');
@@ -281,7 +328,7 @@ async function checkEditorial(page, base, token) {
       .count(),
     1,
   );
-  await open('Um alerta do Radar');
+  const radar = await open('Um alerta do Radar');
   assert.match(
     await preview.innerText(),
     /Trecho da entrevista[\s\S]*Entrevistada/,
@@ -290,13 +337,19 @@ async function checkEditorial(page, base, token) {
     await preview
       .getByRole('link', { name: 'Ler original · Redação do portal' })
       .getAttribute('href'),
-    'https://example.org/radar',
+    'https://www.pontok.app.br/blog/',
   );
   assert.equal(
     await preview.locator('img').count(),
     0,
     'Radar sem imagem não herda capa da matéria anterior',
   );
+  await checkQuality(page, preview, radar, true);
+  const radarCard = card('Um alerta do Radar');
+  await radarCard.getByRole('button', { name: 'Publicar', exact: true }).click();
+  await page.getByText('Post publicado e disponível na API.', { exact: true }).waitFor();
+  await radarCard.getByRole('button', { name: 'Retirar do ar' }).click();
+  await page.getByText('Post retirado da API de leitura.', { exact: true }).waitFor();
   await button('Novo post').click();
 }
 
@@ -362,6 +415,10 @@ async function checkMountedPanel(page, base, login) {
   await page.getByRole('img', { name: 'Capa de teste' }).evaluate(image => image.decode());
   await page.getByRole('img', { name: 'Detalhe do desenho' }).evaluate(image => image.decode());
   await card.getByRole('button', { name: 'Publicar', exact: true }).click();
+  await card.getByRole('alert', { name: 'Qualidade editorial' }).waitFor();
+  await page.getByRole('button', { name: 'PontoK', exact: true }).click();
+  const radar = page.locator('.post-card').filter({ hasText: 'Um alerta do Radar' });
+  await radar.getByRole('button', { name: 'Publicar', exact: true }).click();
   await page.getByText('Post publicado e disponível na API.', { exact: true }).waitFor();
   assert.ok(requests.some(url => url.startsWith(mount + '/admin/posts?')));
   assert.ok(requests.some(url => url.startsWith(mount + '/media/')));

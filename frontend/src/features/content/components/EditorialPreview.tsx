@@ -5,6 +5,8 @@ import type {
   NativeEditorial, PontoKArticle, RadarEntry,
 } from '../utils/editorial'
 import { ArticleTable, Dialogue, EditorialBlocks, Illustration } from './EditorialBlocks'
+import { QualityReport } from './QualityReport'
+import type { EditorialQuality } from '../utils/types'
 import './editorial.css'
 
 const blog = 'https://www.pontok.app.br/blog/'
@@ -104,10 +106,12 @@ function RadarBody({ post }: { post: RadarEntry }) {
   </>
 }
 
-export function EditorialPreview({ editorial, reset, busy }: {
+export function EditorialPreview({ editorial, reset, busy, validate, diagnostic }: {
   editorial: NativeEditorial
   reset: () => void
   busy: boolean
+  validate: () => void
+  diagnostic?: { report: EditorialQuality } | { error: string }
 }) {
   const preview = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -118,8 +122,14 @@ export function EditorialPreview({ editorial, reset, busy }: {
   return <article className="editor editorial-preview" ref={preview} tabIndex={-1} aria-label="Prévia editorial">
     <div className="section-heading">
       <span className="eyebrow">PRÉVIA EDITORIAL</span>
-      <button type="button" className="quiet" disabled={busy} onClick={reset}>Novo post</button>
+      <div className="preview-actions">
+        <button type="button" disabled={busy} onClick={validate}>Verificar qualidade</button>
+        <button type="button" className="quiet" disabled={busy} onClick={reset}>Novo post</button>
+      </div>
     </div>
+    {diagnostic && ('report' in diagnostic
+      ? <QualityReport report={diagnostic.report} />
+      : <div className="alert error" role="alert">Verificação incompleta. {diagnostic.error}</div>)}
     <p className="muted">Para editar, peça à IA que use o formato original do blog pelo MCP.</p>
     <p className="byline">{'category' in post ? post.category : 'Radar de RH'}{'kind' in post && ' · ' + post.kind}</p>
     <h2>{post.title}</h2>

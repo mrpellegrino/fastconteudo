@@ -50,3 +50,12 @@ O parecer final aprovou a verificação de versão dentro da fila de escrita,
 a rejeição de slugs reservados no PontoK e a validação de links alinhada
 aos consumidores. A orientação de revisão explica como preservar as datas
 editoriais que determinam a ordem das publicações.
+
+## Qualidade antes da publicação em 16/12/2026
+
+Revisão independente sobre a base `cf7235f` com parecer favorável após
+dois ajustes. A verificação de preenchimento bloqueia sequências de
+símbolos e repetições excessivas de frases. A proporção da imagem usa as
+dimensões de exibição conforme a orientação EXIF e preserva os bytes
+originais. Os testes de regressão estão em
+[quality.mjs](../backend/test/quality.mjs).

@@ -89,3 +89,21 @@ a versão publicada original. Cada consumidor integra os blocos ao tema.
 - Builds, lint e testes de painel passaram. A prévia a 320 px preservou
   100 documentos e 92 imagens. Os blogs foram ensaiados com blocos a
   320, 390 e 1280 px. Nenhum post de ensaio foi publicado nos blogs reais.
+
+## Qualidade antes da publicação em 16/12/2026
+
+O MCP 0.3.0 entrega as regras de cada formato, mostra os campos com erro e
+recomenda como corrigi-los. O painel usa o mesmo relatório. A API confere
+novamente o texto, as mídias e o acervo na publicação ou revisão. O escopo
+inclui os dois artigos estruturados e o Radar. O Markdown da demonstração
+mantém seu contrato.
+
+- Passaram build e lint do backend e do painel, testes de integração HTTP,
+  qualidade e SDK MCP. Um ensaio com dois rascunhos concorrentes confirmou
+  que a segunda publicação não consegue repetir a capa e o destaque.
+- O Chrome cobriu os erros, avisos, preservação da edição e navegação em
+  320, 390 e 1280 px e o painel montado no prefixo de produção.
+- Nas cópias do acervo de referência, 94 documentos passaram e seis artigos
+  exigiriam uma fonte na próxima edição. Os 100 documentos e os bytes das
+  92 imagens permaneceram íntegros. O painel abriu as 100 prévias sem
+  disparar verificações automáticas.

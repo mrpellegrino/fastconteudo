@@ -1,3 +1,4 @@
+import { assessQuality } from '../editorial-quality';
 import { Injectable } from '@nestjs/common';
 import { VerifyImagesUseCase } from '../../../media/application/verify-images.usecase';
 import { PostsRepository } from '../../infrastructure/repositories/posts.repository';
@@ -17,7 +18,10 @@ export class InspectEditorialUseCase {
       input.data,
       this.verify,
     );
-    const current = await this.repository.find(input.key.site, input.key.slug);
+    const posts = await this.repository.all();
+    const current = posts.find(
+      (p) => p.site === input.key.site && p.slug === input.key.slug,
+    );
     checkFormat(current, editorial);
     const { document, format, media } = editorial;
     const warnings: string[] = [];
@@ -29,36 +33,14 @@ export class InspectEditorialUseCase {
       warnings.push(
         'Existe um rascunho neste endereço. Confira get_post antes de substituí-lo.',
       );
-    if (editorial.format === 'pontok-v1') {
-      const live = (await this.repository.all()).filter(
-        (p) =>
-          p.site === input.key.site &&
-          p.status === 'published' &&
-          p.editorial?.format === 'pontok-v1',
-      );
-      const missing = editorial.document.seo.related.filter(
-        (slug) => !live.some((p) => p.slug === slug),
-      );
-      if (missing.length)
-        warnings.push(
-          'Relacionados sem matéria publicada: ' + missing.join(', '),
-        );
-      if (
-        editorial.document.featured &&
-        live.some(
-          (p) =>
-            p.slug !== input.key.slug &&
-            p.editorial?.format === 'pontok-v1' &&
-            p.editorial.document.featured,
-        )
-      )
-        warnings.push('Já existe outra matéria em destaque neste site.');
-    }
+    const quality = assessQuality(input.key, editorial, posts);
     const sections = 'sections' in document ? document.sections : [];
     return {
       ...input.key,
       format,
-      valid: true,
+      valid: quality.canPublish,
+      canPublish: quality.canPublish,
+      quality,
       currentStatus: current?.status ?? 'absent',
       expectedVersion: current?.updatedAt ?? 'new',
       warnings,

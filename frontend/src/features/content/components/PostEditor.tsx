@@ -3,7 +3,8 @@ import { apiUrl } from '../../../common/http'
 import { EditorialPreview } from './EditorialPreview'
 export function PostEditor({ model }: { model: ReturnType<typeof useContent> }) {
   const { form, setForm, busy } = model
-  if (form.editorial) return <EditorialPreview editorial={form.editorial} reset={model.reset} busy={busy} />
+  if (form.editorial) return <EditorialPreview editorial={form.editorial} reset={model.reset} busy={busy}
+    validate={model.validate} diagnostic={model.diagnostic?.target === 'preview' ? model.diagnostic : undefined} />
   return <form className="editor" onSubmit={event => { event.preventDefault(); model.save() }}>
     <div className="section-heading"><div><span className="eyebrow">ESPAÇO DE CRIAÇÃO</span><h2>{model.editing ? 'Editar post' : 'Novo post'}</h2></div><button type="button" className="quiet" disabled={busy} onClick={model.reset}>Limpar</button></div>
     <p className="muted">Textos em Markdown. Salvar uma edição devolve o post para rascunho.</p>

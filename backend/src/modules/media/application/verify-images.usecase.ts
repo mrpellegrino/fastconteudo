@@ -1,16 +1,29 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { imageSize } from 'image-size';
+import sharp from 'sharp';
 import { MediaStorage } from '../infrastructure/media.storage';
 
-export function dimensions(bytes: Buffer) {
+export async function dimensions(bytes: Buffer) {
   try {
-    const { width, height } = imageSize(bytes);
-    if (width && height) return { width, height };
+    // Limite a memória de arquivos muito comprimidos e decodifique além do cabeçalho.
+    const decoder = sharp(bytes, {
+      limitInputPixels: 25000000,
+      failOn: 'warning',
+    });
+    const {
+      autoOrient: { width, height },
+      format,
+      pages,
+    } = await decoder.metadata();
+    if ((pages ?? 1) !== 1 || !['png', 'jpeg', 'webp'].includes(format))
+      throw new Error();
+    await decoder.resize(1, 1).raw().toBuffer();
+    return { width, height, extension: format === 'jpeg' ? 'jpg' : format };
   } catch {
-    // Um cabeçalho reconhecido não garante dimensões legíveis.
+    throw new BadRequestException(
+      'Não foi possível ler a imagem. Reexporte como PNG, JPEG ou WebP estático íntegro de até 25 megapixels e envie de novo.',
+    );
   }
-  throw new BadRequestException('Não foi possível ler as dimensões da imagem.');
 }
 
 type ImageReference = { url: string; width: number; height: number };
@@ -33,11 +46,12 @@ export class VerifyImagesUseCase {
             );
           throw error;
         });
-      const { width, height } = dimensions(bytes);
+      const { width, height, extension } = await dimensions(bytes);
       if (
         image.width !== width ||
         image.height !== height ||
-        !name.startsWith(createHash('sha256').update(bytes).digest('hex'))
+        name !==
+          createHash('sha256').update(bytes).digest('hex') + '.' + extension
       ) {
         throw new BadRequestException(
           'Arquivo ou dimensões divergentes. Confira o retorno do upload.',

@@ -65,33 +65,7 @@ export async function validateEditorial(
     throw new BadRequestException(
       'Slug reservado pelo blog do PontoK. Escolha outro endereço.',
     );
-  const images = Object.entries(article.media ?? {}).map(
-    ([variant, image]) => ({ path: ['media', variant], image }),
-  );
-  if (article.format !== 'pontok-radar-v1') {
-    let inline = 0;
-    article.document.sections.forEach((section, i) =>
-      section.blocks?.forEach((block, j) => {
-        if (block.type !== 'image') return;
-        if (++inline > 12)
-          throw new BadRequestException(
-            'Use até 12 imagens internas por artigo.',
-          );
-        images.push({
-          path: [
-            'document',
-            'sections',
-            String(i),
-            'blocks',
-            String(j),
-            'image',
-          ],
-          image: block.image,
-        });
-      }),
-    );
-  }
-  for (const { image, path } of images) {
+  for (const { image, path } of referencedImages(article)) {
     try {
       await verify.execute([image]);
     } catch (error) {
@@ -103,4 +77,31 @@ export async function validateEditorial(
     }
   }
   return article;
+}
+
+export function referencedImages(article: Editorial) {
+  const images: {
+    path: (string | number)[];
+    image: NonNullable<Editorial['media']>['cover'];
+  }[] = Object.entries(article.media ?? {}).map(([variant, image]) => ({
+    path: ['media', variant],
+    image,
+  }));
+  if (article.format !== 'pontok-radar-v1') {
+    let inline = 0;
+    article.document.sections.forEach((section, i) =>
+      section.blocks?.forEach((block, j) => {
+        if (block.type !== 'image') return;
+        if (++inline > 12)
+          throw new BadRequestException(
+            'Use até 12 imagens internas por artigo.',
+          );
+        images.push({
+          path: ['document', 'sections', i, 'blocks', j, 'image'],
+          image: block.image,
+        });
+      }),
+    );
+  }
+  return images;
 }

@@ -16,8 +16,10 @@ export class UploadMediaUseCase {
     if (!type || !['image/png', 'image/jpeg', 'image/webp'].includes(type.mime))
       throw new BadRequestException('Envie PNG, JPEG ou WebP.');
     const name = `${createHash('sha256').update(bytes).digest('hex')}.${type.ext}`;
-    const size = dimensions(bytes);
+    const { width, height, extension } = await dimensions(bytes);
+    if (extension !== type.ext)
+      throw new BadRequestException('Reexporte a imagem em um único formato.');
     await this.storage.put(name, bytes);
-    return { url: `/media/${name}`, ...size };
+    return { url: `/media/${name}`, width, height };
   }
 }

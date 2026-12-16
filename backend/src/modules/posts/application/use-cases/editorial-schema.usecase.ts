@@ -1,3 +1,4 @@
+import { qualityRules } from '../quality-rules';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { editorialSchema } from '../../presentation/dtos/editorial.dto';
@@ -14,6 +15,7 @@ export class EditorialSchemaUseCase {
       throw new BadRequestException('Formato incompatível com o site.');
     return Promise.resolve({
       format,
+      qualityRules: qualityRules[format],
       schema: z.toJSONSchema(shape, { io: 'input', reused: 'inline' }),
     });
   }

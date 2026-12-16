@@ -11,6 +11,10 @@ import { UploadMediaUseCase } from '../../backend/dist/modules/media/application
 import { VerifyImagesUseCase } from '../../backend/dist/modules/media/application/verify-images.usecase.js';
 import { MediaStorage } from '../../backend/dist/modules/media/infrastructure/media.storage.js';
 
+// Como em produção, use a mesma origem. O preflight CORS por slug no Vite
+// consome uma segunda requisição e pode esgotar o limite antes do logout.
+process.env.FASTCONTEUDO_TEST_SAME_ORIGIN ??= '1';
+
 const [pontok, biddinghand] = process.argv.slice(2);
 assert.ok(
   pontok && biddinghand,
@@ -147,6 +151,10 @@ for (const [site, documents] of [
       async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 900 });
         page.setDefaultTimeout(8000);
+        let validations = 0;
+        page.on('request', request => {
+          if (request.url().endsWith('/validate')) validations++;
+        });
         if (site === 'biddinghand')
           await page.getByRole('button', { name: 'BiddingHand' }).click();
         const pending = new Map(documents.map((post) => [post.title, post]));
@@ -176,6 +184,7 @@ for (const [site, documents] of [
               .waitFor({ state: 'detached' });
           }
         }
+        assert.equal(validations, 0, 'Abrir prévias não deve revalidar o acervo');
         const sections = documents.reduce(
           (n, post) => n + (post.sections?.length ?? 0),
           0,

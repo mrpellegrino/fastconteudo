@@ -75,6 +75,31 @@ test('Catálogo MCP autoriza cada leitura e respeita o site fixo', async (t) => 
   );
 });
 
+test('Guia e modelo informam as regras vigentes da API para cada formato editorial', async (t) => {
+  const endpoint = new EditorialSchemaUseCase();
+  const { read, calls } = await catalog(t);
+  for (const args of [
+    { site: 'pontok', format: 'pontok-v1' },
+    { site: 'pontok', format: 'pontok-radar-v1' },
+    { site: 'biddinghand', format: 'biddinghand-v1' },
+  ]) {
+    const { qualityRules } = await endpoint.execute(args);
+    assert.ok(qualityRules && Object.keys(qualityRules).length);
+    const guide = await read('get_editorial_guidelines', args);
+    const model = await read('get_post_template', args);
+    assert.deepEqual(guide.qualityRules, qualityRules);
+    assert.deepEqual(model.qualityRules, qualityRules);
+    assert.match(model.instructions.join(' '), /abreviado/);
+    const flow = guide.workflow.join(' ');
+    for (const step of ['quality.issues', 'fix', 'canPublish', 'HTTP 422'])
+      assert.ok(flow.includes(step), step);
+    assert.deepEqual(
+      calls.slice(-2),
+      Array(2).fill('/admin/posts/' + args.site + '/schema/' + args.format),
+    );
+  }
+});
+
 test('Os modelos e os dez exemplos de bloco passam pelo esquema real dos artigos', async (t) => {
   const { read } = await catalog(t);
   const imageUrl = '/media/' + 'a'.repeat(64) + '.webp';
@@ -125,6 +150,7 @@ test('Radar e Markdown orientam sem sugerir blocos incompatíveis', async (t) =>
   const md = await read('get_post_template', custom);
   assert.equal(md.saveTool, 'save_post');
   assert.ok(md.template.content);
+  assert.equal(md.qualityRules, undefined);
   assert.doesNotMatch(
     JSON.stringify(await read('get_editorial_guidelines', custom)),
     /preview_post/,

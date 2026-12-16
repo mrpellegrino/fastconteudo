@@ -350,13 +350,18 @@ test('API: autorização, isolamento, publicação, mídia, concorrência e pers
       404,
     );
     const png =
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWVQAAAAASUVORK5CYII=';
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWP4z8AAAAMBAQCc479ZAAAAAElFTkSuQmCC';
     assert.equal(
       (
         await request('/admin/media', 'POST', {
           base64: Buffer.from('<svg/>').toString('base64'),
         })
       ).status,
+      400,
+    );
+    assert.equal(
+      (await request('/admin/media', 'POST', { base64: png.slice(0, -25) }))
+        .status,
       400,
     );
     const upload = await request('/admin/media', 'POST', { base64: png });
@@ -622,6 +627,7 @@ async function checkSites(request, data, pontok, biddinghand, rotate) {
       'utf8',
     ),
   );
+  item.document.url = 'https://www.gov.br/trabalho-e-emprego/pt-br';
   const edit = '/admin/posts/blog-3/' + slug;
   const schemaPath = '/admin/posts/blog-3/schema/pontok-radar-v1';
   assert.equal((await get(schemaPath, pontok.secret)).status, 401);
@@ -685,7 +691,7 @@ async function checkSites(request, data, pontok, biddinghand, rotate) {
     409,
   );
   const writes = await Promise.all(
-    ['Primeira', 'Segunda'].map((title) =>
+    ['Primeira revisão da matéria', 'Segunda revisão da matéria'].map((title) =>
       request(
         edit + '/revision?expectedVersion=' + version,
         'POST',

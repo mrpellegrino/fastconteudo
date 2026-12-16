@@ -18,6 +18,15 @@ export class SessionExpiredError extends Error {
   }
 }
 
+export class HttpError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string, body: unknown) {
+    super(message, { cause: body })
+    this.status = status
+  }
+}
+
 export async function request<T>(path: string, token: string, method = 'GET', body?: unknown): Promise<T> {
   const response = await fetch(`${apiUrl}${path}`, {
     method,
@@ -35,7 +44,8 @@ export async function request<T>(path: string, token: string, method = 'GET', bo
     if (response.status === 401) throw new Error('Usuário ou senha inválidos.')
     if (response.status === 429) throw new Error('Muitas tentativas. Aguarde um momento e tente novamente.')
     const error = await response.json().catch(() => null) as { message?: string | string[] } | null
-    throw new Error(Array.isArray(error?.message) ? error.message.join('; ') : error?.message ?? 'Não foi possível acessar o serviço.')
+    const message = Array.isArray(error?.message) ? error.message.join('; ') : error?.message
+    throw new HttpError(response.status, message ?? 'Não foi possível acessar o serviço.', error)
   }
   if (response.status === 204) return undefined as T
   return response.json() as Promise<T>

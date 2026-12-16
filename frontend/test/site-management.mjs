@@ -49,6 +49,8 @@ export async function checkSiteManagement(page, base, checkWidths) {
   await copyGuide.click();
   const instructions = await page.evaluate(() => window.testCopy);
   assert.match(instructions, /site "pontok"/);
+  assert.match(instructions, /validate_post.*quality\.issues.*path.*fix.*validate_post.*avisos/);
+  assert.match(instructions, /Não publique se canPublish for false/);
   assert.match(instructions, /publish_revision.*expectedVersion.*updatedAt original.*get_post/);
   assert.match(instructions, /get_site_config[\s\S]*get_available_blocks[\s\S]*validate_post[\s\S]*preview_post[\s\S]*save_editorial_post[\s\S]*get_post[\s\S]*publish_post[\s\S]*expectedVersion/);
   await checkWidths(page);

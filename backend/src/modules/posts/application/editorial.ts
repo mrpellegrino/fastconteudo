@@ -5,7 +5,7 @@ import type { Post, PostSummary } from '../presentation/dtos/post.dto';
 type Guide = Extract<Editorial, { format: 'biddinghand-v1' }>['document'];
 
 // Mesma base de palavras usada por postDetails no blog da BiddingHand.
-function readingMinutes(post: Guide): number {
+export function guideWords(post: Guide): number {
   const words = [
     post.introduction,
     post.help.obstacle,
@@ -20,7 +20,7 @@ function readingMinutes(post: Guide): number {
       ...(s.blocks ?? []).flatMap(blockWords),
     ]),
   ];
-  return Math.ceil(words.join(' ').trim().split(/\s+/).length / 200);
+  return words.join(' ').trim().split(/\s+/).length;
 }
 
 export function toSummary(post: Post): PostSummary {
@@ -35,7 +35,7 @@ export function toSummary(post: Post): PostSummary {
       category,
       topic,
       editorialDate: publishedAt,
-      readingMinutes: readingMinutes(editorial.document),
+      readingMinutes: Math.ceil(guideWords(editorial.document) / 200),
     };
   }
   if (editorial.format === 'pontok-radar-v1')

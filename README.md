@@ -15,7 +15,8 @@ Comece pelo [cadastro de sites e emissão de chaves](docs/como-usar.md#cadastrar
 1. Entre no **painel** com usuário e senha. Em **Gerenciar sites**, cadastre o blog.
 2. Clique em **Copiar .env do site**. O FastConteúdo gera um **Client ID** e um **Client Secret** exclusivos para o servidor desse blog.
 3. Guarde o **Token MCP** no ambiente do agente. Em **Gerenciar sites → Como orientar a IA pelo MCP**, clique em **Copiar instruções para a IA** e envie o texto junto com a pauta. A cópia inclui o identificador do site e preserva os segredos.
-4. O servidor do blog consulta `GET /api/v1/posts` durante a visita. O FastConteúdo identifica o site pelo par recebido e devolve apenas as publicações dele.
+4. Para artigos estruturados e notas do Radar, a IA consulta as [regras de texto e imagem](docs/editorial/contrato.md#regras-de-qualidade), corrige os campos apontados pelo MCP e revisa a prévia. Você também pode [verificar a qualidade no painel](docs/como-usar.md#verificar-a-qualidade-no-painel).
+5. O servidor do blog consulta `GET /api/v1/posts` durante a visita. O FastConteúdo identifica o site pelo par recebido e devolve apenas as publicações dele.
 
 O GitHub e o Dokploy atualizam o software. A publicação de artigos funciona pela API.
 
@@ -106,7 +107,7 @@ Abra [o blog local](http://127.0.0.1:3412/). Retire o post do ar e recarregue a 
 | Node.js 24 e npm | Executam a API, a compilação do painel e o adaptador MCP | Desenvolvimento local e máquina do MCP. A imagem Docker já inclui o Node |
 | NestJS, Express e TypeScript | Servem a API, verificam as credenciais e validam os dados com `class-validator` e Zod | `npm --prefix backend ci` |
 | lowdb 7 e disco local | O volume guarda posts em `posts.json` e cadastros em `sites.json` | Incluídos no backend |
-| Disco local, `file-type`, `image-size` e SHA-256 | Identificam o formato, conferem dimensões e guardam os bytes originais em `media/` | Incluídos no backend. Em produção, monte um volume persistente |
+| Disco local, `file-type`, `sharp` e SHA-256 | Identificam e decodificam a imagem, conferem dimensões e integridade e guardam os bytes originais em `media/` | Incluídos no backend. Em produção, monte um volume persistente |
 | React e Vite | Entregam o painel e as prévias dos posts | `npm --prefix frontend ci` |
 | SDK do Model Context Protocol e Zod | Conectam um assistente compatível à API por um adaptador local via `stdio` | `npm --prefix mcp ci` se quiser usar o MCP |
 | Docker Compose ou Dokploy | Executam o painel e a API juntos com o [Dockerfile](Dockerfile) | Opcionais, conforme seu ambiente |
@@ -147,10 +148,10 @@ Para produção, troque o arquivo de ambiente acima por `mcp/.env.production`. O
 | Tarefa | Ferramentas |
 | --- | --- |
 | Conhecer o site e as orientações editoriais | `get_site_config`, `get_editorial_guidelines` |
-| Obter modelo, tipos de bloco e exemplos válidos | `get_post_template`, `get_available_blocks`, `get_block_schema` |
+| Obter modelo abreviado, tipos de bloco e exemplos para adaptar | `get_post_template`, `get_available_blocks`, `get_block_schema` |
 | Conferir o acervo, inclusive rascunhos | `list_posts`, `get_post` |
 | Enviar mídia pública | `upload_image` |
-| Validar e revisar uma prévia textual sem gravar | `validate_post`, `preview_post` |
+| Verificar texto e imagens, receber correções e revisar a prévia sem gravar | `validate_post`, `preview_post` |
 | Salvar um rascunho estruturado ou Markdown | `save_editorial_post`, `save_post` |
 | Publicar, corrigir no ar ou voltar a rascunho | `publish_post`, `publish_revision`, `unpublish_post` |
 
@@ -158,7 +159,13 @@ Os artigos aceitam [dez tipos de bloco](docs/editorial/contrato.md#blocos-dos-ar
 
 > Consulte get_site_config e get_editorial_guidelines. Obtenha um modelo pontok-v1 e os exemplos de callout e table. Monte uma seção sobre troca de turno com um destaque e uma tabela. Mostre os blocos e o que falta para a validação. Não envie imagens, não salve e não publique.
 
-O agente recebe o esquema da API e exemplos pelo próprio MCP. O [passo a passo](docs/como-usar.md#orientar-a-ia-pelo-painel) mostra como validar o artigo completo e evitar que uma alteração concorrente seja sobrescrita.
+### Como a IA sabe o que corrigir
+
+O agente recebe os critérios do formato em `qualityRules` nas ferramentas `get_editorial_guidelines` e `get_post_template`. Os exemplos são fictícios. Adapte os textos e substitua URLs de demonstração antes de publicar.
+
+Se `validate_post` retornar `canPublish: false`, a IA encontra em `quality.issues` o campo, o problema e a correção sugerida. O MCP indica o próximo passo em `nextStep`. A IA corrige os erros, repete a validação e confere `preview_post`. Avisos permitem publicar. A publicação exige autorização. Uma tentativa recusada preserva o rascunho ou a versão no ar.
+
+Veja o [exemplo de correção de título e capa](docs/editorial/contrato.md#corrigir-uma-proposta-pelo-mcp). A revisão editorial continua necessária para conferir fatos, fontes, direitos de uso, estética e originalidade visual.
 
 Para uma rotina diária, agende a tarefa no cliente. Informe o canal, as fontes a conferir e quando ele pode publicar. O servidor só publica mediante uma chamada explícita.
 

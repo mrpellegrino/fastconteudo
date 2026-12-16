@@ -10,6 +10,7 @@ Neste guia você vai configurar as chaves de um site, salvar um rascunho, public
 | Escrever, publicar, corrigir ou retirar um post | [Usar o painel](#usar-o-painel) |
 | Ver o resultado sem alterar seu site | [Rodar o blog de demonstração](#rodar-o-blog-de-demonstração) |
 | Orientar a IA para criar ou revisar conteúdo | [Copiar instruções no painel](#orientar-a-ia-pelo-painel) |
+| Ver por que a publicação foi bloqueada | [Verificar a qualidade no painel](#verificar-a-qualidade-no-painel) · [Corrigir pelo MCP](editorial/contrato.md#corrigir-uma-proposta-pelo-mcp) |
 | Enviar pelo assistente | [Conectar o Codex por MCP](#conectar-o-codex-por-mcp) |
 | Enviar fotos, legendas, tabelas ou fontes | [Escolher o formato e enviar a capa](#escolher-o-formato-e-enviar-a-capa) |
 | Automatizar e conectar seu site | [Preparar a rotina diária](#preparar-a-rotina-diária) · [Integrar o blog real](#integrar-o-blog-real) |
@@ -141,7 +142,7 @@ Clique em **Salvar rascunho**. O cartão aparece em **Seus posts** com o estado 
 
 ### Publicar e corrigir
 
-- **Publicar** libera a última versão salva. Confira a lista e o artigo pelo [blog de demonstração](#rodar-o-blog-de-demonstração).
+- **Publicar** libera a última versão salva quando ela atende às regras do formato. Confira a lista e o artigo pelo [blog de demonstração](#rodar-o-blog-de-demonstração).
 - **Editar** abre um post Markdown. Salve as alterações antes de publicar. O slug fica bloqueado na edição.
 - **Ver prévia** abre um documento estruturado. Use **Imagens e textos alternativos** para conferir as variantes disponíveis. Faça alterações estruturadas pelo MCP ou pela [API administrativa](api.md#administração).
 - **Limpar** deixa o formulário pronto para outro texto. **Novo post** faz isso ao sair da prévia. O registro salvo continua na biblioteca.
@@ -149,6 +150,15 @@ Clique em **Salvar rascunho**. O cartão aparece em **Seus posts** com o estado 
 
 > [!WARNING]
 > Salvar como rascunho retira a versão publicada do ar. Para corrigir um documento estruturado publicado, use `publish_revision` com autorização e a versão lida. O CMS não mantém histórico de revisões. Guarde uma cópia do original.
+
+### Verificar a qualidade no painel
+
+1. Selecione o site e localize um artigo estruturado ou uma nota do Radar em **Seus posts**. O editor Markdown simples tem um fluxo próprio.
+2. Clique em **Ver prévia** e depois em **Verificar qualidade**. A consulta mantém o conteúdo e o estado da publicação. Confira as contagens de palavras, seções e caracteres do título e do resumo.
+3. Em **Corrija antes de publicar**, veja o campo, a orientação e, quando disponíveis, os valores atual e esperado. Cada **Erro** bloqueia a publicação. Um **Aviso** é uma recomendação.
+4. Para corrigir, informe ao agente o site e o slug. Peça que releia o documento por `get_post` e siga o [passo a passo de correção](editorial/contrato.md#corrigir-uma-proposta-pelo-mcp). Depois da gravação, reabra a prévia e verifique novamente.
+
+Se tentar **Publicar** com erros de qualidade, o cartão mostra o relatório e o rascunho continua salvo. Mesmo com **Sem impedimentos para publicar**, revise a veracidade do texto, as fontes, os direitos de uso, a estética, o recorte e a originalidade visual das imagens.
 
 ## Rodar o blog de demonstração
 
@@ -187,6 +197,8 @@ Para testar outro site ou uma instalação remota, pare com `Ctrl+C`, troque as 
 > No site pontok, leia get_site_config e get_editorial_guidelines. Obtenha o modelo pontok-v1 em get_post_template. Consulte get_available_blocks e get_block_schema para callout e table. Mostre uma seção com alerta e comparação dos horários de entrega. Não envie arquivos nem salve ou publique.
 
 Consulte os [dez blocos e o exemplo de seção](editorial/contrato.md#blocos-dos-artigos). Os artigos completos exigem capa previamente enviada. Para uma proposta sem capa, teste o Radar. A prévia do MCP é textual e não grava. Depois de salvar um rascunho, use **Ver prévia** para a conferência visual no painel.
+
+Para um agente sem experiência com o site, peça que leia `qualityRules` em `get_editorial_guidelines` ou `get_post_template` com o formato escolhido. Ali estão os [critérios de publicação](editorial/contrato.md#regras-de-qualidade) da API em uso. Aplique as regras à pauta e use `validate_post` para conferir o resultado. Se `canPublish` for falso, o MCP devolve `nextStep` e mostra em `quality.issues` o campo e a correção sugerida para cada pendência.
 
 ## Conectar o Codex por MCP
 
@@ -241,7 +253,7 @@ Se a resposta trouxer uma lista vazia, confira o canal, o ambiente e o total de 
 
 ### 3. Criar e conferir pelo Codex
 
-> No MCP fastconteudo-local, use get_post_template com site pontok e formato pontok-radar-v1. Em uma instância de teste, adapte o modelo fictício para o slug teste-atendimento. Confira get_post e só prossiga se o registro estiver ausente (HTTP 404). Execute validate_post e preview_post. Se houver conflitos ou avisos, pare e me avise. Salve o rascunho com save_editorial_post e expectedVersion igual a "new". Releia com get_post e mostre a nota. Aguarde minha revisão.
+> No MCP fastconteudo-local, leia get_post_template com site pontok e formato pontok-radar-v1. Na instância de teste, consulte get_post e só prossiga se o slug teste-atendimento estiver ausente (HTTP 404). Adapte o modelo conforme qualityRules e a reportagem que forneci. Confira a autoria, a data e a URL original. Se faltar a fonte, avise. Execute validate_post, corrija cada erro de quality.issues seguindo path e fix e valide novamente. Com canPublish=true, confira preview_post. Salve o rascunho com save_editorial_post e expectedVersion igual a "new". Releia com get_post e mostre a nota e os avisos para revisão. Não publique.
 
 Abra **PontoK** no painel e confira o cartão. Se o painel já estava aberto, alterne para outro canal e volte para atualizar a lista. Depois da revisão, publique pelo botão do cartão ou envie uma instrução explícita.
 
@@ -253,7 +265,7 @@ Use `unpublish_post` com o mesmo canal e slug para retirar o texto. Em caso de f
 
 ## Escolher o formato e enviar a capa
 
-Os arquivos abaixo são argumentos das ferramentas MCP. Os dados, links e fontes dos exemplos são fictícios. Substitua-os antes de usar em um site real. Use o adaptador correspondente ao `site` do arquivo. Um site recém-cadastrado aceita todos os formatos da tabela. Para experimentar nele, ajuste `site` e use o token MCP correspondente.
+Os arquivos abaixo ilustram argumentos das ferramentas MCP. São modelos abreviados com dados e fontes fictícios. **URLs de exemplo bloqueiam a publicação**, inclusive em uma instalação local. Adapte o texto e os relacionados, substitua os links pelas fontes e destinos verificados e envie as imagens. Um site recém-cadastrado aceita todos os formatos da tabela. Para experimentar nele, ajuste `site` e use o token MCP correspondente.
 
 | Exemplo | Ferramenta | O que ele demonstra |
 | --- | --- | --- |
@@ -264,14 +276,14 @@ Os arquivos abaixo são argumentos das ferramentas MCP. Os dados, links e fontes
 
 O Radar permite experimentar um documento estruturado sem preparar uma imagem ou abrir arquivos do projeto.
 
-> Use somente fastconteudo-local. Peça um modelo pontok-radar-v1 com get_post_template no site pontok. Teste o campo template com validate_post e preview_post. Mostre o texto e os avisos sem gravar.
+> Use somente fastconteudo-local. Peça um modelo pontok-radar-v1 com get_post_template no site pontok. Teste o campo template com validate_post e preview_post. Mostre o texto, canPublish e a correção sugerida para o erro placeholder_url em quality.issues. Não grave nem publique.
 
 ### Imagens e legendas
 
-1. Separe um arquivo PNG, JPEG ou WebP de até 5 MiB. Use um nome simples como `capa.webp`, sem espaços ou subpastas. Coloque-o em `mcp/uploads/` na máquina do adaptador. Crie a pasta se necessário. Para usar outra pasta, defina o caminho absoluto em `FASTCONTEUDO_IMAGE_DIR`.
+1. Separe um arquivo estático PNG, JPEG ou WebP de até 5 MiB e 25 megapixels. Para capa de artigo, use WebP em 3:2 no PontoK ou 16:9 na BiddingHand. Confira as [resoluções por formato](editorial/contrato.md#regras-de-qualidade). Use um nome simples como `capa.webp`, sem espaços ou subpastas. Coloque-o em `mcp/uploads/` na máquina do adaptador. Crie a pasta se necessário. Para usar outra pasta, defina o caminho absoluto em `FASTCONTEUDO_IMAGE_DIR`.
 2. Chame `upload_image` com `{"site":"pontok","filename":"capa.webp"}` ou o ID do blog de destino. O retorno contém `url`, `width` e `height`. O campo `url` começa com `/media/`. Preserve esse caminho relativo ao salvar.
 3. No Markdown, copie apenas o valor de `url` para `coverImage`. Nos dois exemplos de artigo estruturado, substitua `SUBSTITUA_PELA_URL_DO_UPLOAD` e as dimensões por **todos os três valores** do upload em `media.cover`.
-4. Escreva o texto alternativo em `alt`, a legenda em `caption` e o crédito em `credit`. Atualize ou remova `sourceName` conforme o arquivo. Se a imagem for apenas decorativa, use `decorative: true` e `alt: ""`. Para uma miniatura distinta, faça outro upload e preencha `media.thumbnail`.
+4. Se a imagem for informativa, use `decorative: false` e escreva em `alt` uma descrição específica de pelo menos 8 caracteres. Para imagem apenas decorativa, use `decorative: true` e `alt: ""`. Preencha a legenda em `caption` e o crédito em `credit` quando disponíveis. Atualize ou remova `sourceName` conforme o arquivo. Para uma miniatura distinta, faça outro upload e preencha `media.thumbnail`.
 5. Para um documento estruturado, use `validate_post` e `preview_post` antes de gravar. Depois de salvar o rascunho, releia-o e abra **Ver prévia** no painel para conferir os recortes, as fontes, as tabelas e a ordem das seções.
 
 Se você já separou uma imagem de teste que pode ficar pública, experimente este pedido ao Codex. Para este exemplo, registre um segundo adaptador chamado `fastconteudo-biddinghand` com o ID `biddinghand` e o token MCP desse site.
@@ -283,10 +295,11 @@ Se você já separou uma imagem de teste que pode ficar pública, experimente es
 
 ### Usar os mesmos exemplos pela API
 
-Ao enviar por HTTP, coloque `site` e `slug` na rota e remova esses dois campos **do nível superior** do JSON. Preserve `document.slug` nos formatos que o incluem. Envie o restante do objeto pelo servidor com `Authorization: Bearer <token MCP do site>` e `Content-Type: application/json`.
+Ao enviar por HTTP, coloque `site` e `slug` na rota e remova esses dois campos **do nível superior** do JSON. Preserve `document.slug` nos formatos que o incluem. Se usar `expectedVersion`, passe o valor na consulta da URL e retire o campo do corpo. Envie o restante do objeto pelo servidor com `Authorization: Bearer <token MCP do site>` e `Content-Type: application/json`.
 
 | Formato | Rota administrativa |
 | --- | --- |
+| Consultar o esquema e as regras de qualidade | `GET /admin/posts/{site}/schema/{format}` |
 | Markdown | `PUT /admin/posts/{site}/{slug}` |
 | Validar e obter a prévia | `POST /admin/posts/{site}/{slug}/validate` e `POST /admin/posts/{site}/{slug}/preview` |
 | Corrigir uma publicação estruturada | `POST /admin/posts/{site}/{slug}/revision?expectedVersion={updatedAt}` |
@@ -302,7 +315,7 @@ O agendamento fica no cliente que executa o Codex. Selecione a pasta de trabalho
 
 **Modelo de instrução para gerar rascunhos**
 
-> Use apenas o MCP fastconteudo-local e o canal pontok. Consulte os posts recentes e escolha uma pauta inédita sobre organização da equipe. Registre as fontes verificadas. Se faltarem fontes ou houver conflito com um artigo existente, avise e encerre sem gravar. Use um slug estável, confira com get_post e só crie após um 404. Consulte get_site_config, get_editorial_guidelines e get_post_template para pontok-v1. Use a capa autorizada e valide a proposta com validate_post e preview_post. Se faltar a capa, avise e pare. Salve com save_editorial_post e expectedVersion igual a "new", confira o documento com get_post e informe o canal, o slug e as fontes. Deixe a publicação para revisão manual. Não altere arquivos do site nem faça push.
+> Use apenas o MCP fastconteudo-local e o canal pontok. Consulte os posts recentes e escolha uma pauta inédita sobre organização da equipe. Registre as fontes verificadas. Se faltarem fontes ou a capa autorizada, ou houver conflito com um artigo existente, avise e encerre sem gravar. Use um slug estável, confira com get_post e só crie após um 404. Consulte get_site_config, get_editorial_guidelines e get_post_template para pontok-v1. Siga qualityRules. Envie a capa autorizada, execute validate_post e corrija os erros de quality.issues conforme path e fix. Repita a validação e confira preview_post. Se canPublish continuar falso, informe o que falta. Se estiver tudo certo, salve com save_editorial_post e expectedVersion igual a "new", confira o documento com get_post e informe o canal, o slug, as fontes e os avisos. Deixe a publicação para revisão manual. Não altere arquivos do site nem faça push.
 
 Para publicação automática, indique expressamente o canal de destino, os critérios de qualidade e quando chamar `publish_post`. Confira o resultado na página do blog. Uma tarefa antiga que ainda escreve nos arquivos do blog precisa ser adaptada. Instalar o MCP não muda as instruções existentes.
 
@@ -327,6 +340,7 @@ Ao migrar um acervo existente, faça backup, mantenha os slugs e valide uma amos
 | HTTP 400 ao salvar | Verifique o canal, o slug e os campos. Em artigos estruturados confira as dimensões da imagem e se o slug da rota corresponde ao documento. |
 | HTTP 404 no detalhe do blog | Consulte `get_post` no mesmo canal. Confirme o slug e se o estado é `published`. |
 | HTTP 409 | Confira o ID de site, o formato do slug e a versão original. Releia com `get_post`. `publish_revision` exige uma publicação estruturada e o `updatedAt` correspondente. |
+| `canPublish: false` ou HTTP 422 | [Revise cada erro de qualidade](editorial/contrato.md#corrigir-uma-proposta-pelo-mcp). A validação e a prévia não gravam. Um rascunho pode ser salvo com pendências. HTTP 422 indica que a operação foi recusada e a versão anterior foi preservada. |
 | HTTP 429 | Aguarde a janela de um minuto e reduza a frequência das chamadas administrativas. O limite é 120 chamadas administrativas por minuto por IP, com uma cota de 10 falhas de login no mesmo período. |
 | O blog exibe uma versão antiga | Verifique o detalhe público, o cache do site e se a consulta ainda ocorre somente no build. |
 | A capa aparece no painel e falha no site | Confirme a base pública e o prefixo de `/media/`. Se o navegador buscar os arquivos de outro domínio por JavaScript ou canvas, confira `CORS_ORIGINS`. |

@@ -2,9 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { SessionExpiredError } from '../../../common/http'
 import { sitesApi } from '../../sites/services/sitesApi'
 import type { Site } from '../../sites/utils/types'
-import { api } from '../services/api'
+import { api, rejectedQuality } from '../services/api'
 import { emptyPost } from '../utils/types'
-import type { PostInput, PostList } from '../utils/types'
+import type { EditorialQuality, PostInput, PostList } from '../utils/types'
+
+type Diagnostic =
+  | { target: 'preview'; report: EditorialQuality }
+  | { target: 'preview'; error: string }
+  | { target: 'card'; slug: string; report: EditorialQuality }
 
 function emptyList(): PostList {
   return { data: [], meta: { total: 0, page: 1, pageSize: 20 } }
@@ -18,6 +23,7 @@ export function useContent() {
   const [slug, setSlug] = useState('')
   const [form, setForm] = useState<PostInput>(emptyPost)
   const [editing, setEditing] = useState(false)
+  const [diagnostic, setDiagnostic] = useState<Diagnostic>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -34,6 +40,7 @@ export function useContent() {
     setSlug('')
     setForm(emptyPost())
     setEditing(false)
+    setDiagnostic(undefined)
     setNotice('')
     setError('')
   }
@@ -43,6 +50,7 @@ export function useContent() {
     if (pending.current) return
     pending.current = true
     setBusy(true)
+    setDiagnostic(undefined)
     setError('')
     setNotice('')
     try {
@@ -124,9 +132,31 @@ export function useContent() {
     })
   }
 
+  function validate() {
+    const { editorial } = form
+    if (!editorial) return
+    void run(async () => {
+      try {
+        const { quality } = await api.validate(site, slug, editorial, token)
+        if (!quality) throw new Error('A verificação de qualidade está indisponível.')
+        setDiagnostic({ target: 'preview', report: quality })
+      } catch (cause) {
+        if (cause instanceof SessionExpiredError) throw cause
+        setDiagnostic({ target: 'preview', error: cause instanceof Error ? cause.message : 'Tente verificar novamente.' })
+      }
+    })
+  }
+
   function publish(postSlug: string, value: boolean) {
     void run(async () => {
-      await api.publish(site, postSlug, value, token)
+      try {
+        await api.publish(site, postSlug, value, token)
+      } catch (cause) {
+        const report = value && rejectedQuality(cause)
+        if (!report) throw cause
+        setDiagnostic({ target: 'card', slug: postSlug, report })
+        return
+      }
       setList(await api.list(site, token, page))
       setNotice(value ? 'Post publicado e disponível na API.' : 'Post retirado da API de leitura.')
     })
@@ -183,5 +213,6 @@ export function useContent() {
   return {
     token, login, sites, site, updateSite, changeSite, list, page, setPage, slug, setSlug,
     form, setForm, editing, busy, error, notice, health, open, save, publish, upload, reset, logout, expireSession,
+    validate, diagnostic,
   }
 }

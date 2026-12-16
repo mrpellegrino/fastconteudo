@@ -125,7 +125,7 @@ const pontok = z
         query: text,
         intent: z.enum(['entender', 'calcular', 'comparar', 'aplicar']),
         feature,
-        related: z.array(slug).min(2).max(3),
+        related: z.array(slug).max(3),
       })
       .strict(),
     author: credit.optional(),
