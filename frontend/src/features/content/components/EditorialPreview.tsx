@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react'
-import { apiUrl } from '../../../common/http'
 import { dateLabel, features } from '../utils/editorial'
 import type {
-  BiddingHandArticle, BiddingHandSection, Credit, EditorialImage, Feature,
+  BiddingHandArticle, BiddingHandSection, Credit, Feature,
   NativeEditorial, PontoKArticle, RadarEntry,
 } from '../utils/editorial'
+import { ArticleTable, Dialogue, EditorialBlocks, Illustration } from './EditorialBlocks'
 import './editorial.css'
 
 const blog = 'https://www.pontok.app.br/blog/'
@@ -16,16 +16,6 @@ function FeatureLink({ feature }: { feature: Feature }) {
 
 function CreditLink({ credit }: { credit: Credit }) {
   return <a href={credit.url} target="_blank" rel="noreferrer">{credit.name}, {credit.role}</a>
-}
-
-function Illustration({ image }: { image: EditorialImage }) {
-  return <figure className="editorial-image">
-    <img src={apiUrl + image.url} alt={image.decorative ? '' : image.alt} width={image.width} height={image.height} />
-    {(image.caption || image.credit) && <figcaption>
-      {image.caption}
-      {image.credit && <small>Crédito · {image.credit}</small>}
-    </figcaption>}
-  </figure>
 }
 
 function PontoKBody({ post }: { post: PontoKArticle }) {
@@ -42,6 +32,7 @@ function PontoKBody({ post }: { post: PontoKArticle }) {
     {post.sections.map((section, i) => <section key={i}>
       <h3>{section.title}</h3>
       {section.paragraphs.map((paragraph, j) => <p key={j}>{paragraph}</p>)}
+      <EditorialBlocks title={section.title} blocks={section.blocks} />
     </section>)}
     <aside><h3>Um exemplo na prática</h3><p>{post.example}</p></aside>
     <h3>O que conferir no RH</h3>
@@ -74,20 +65,10 @@ function CommercialSection({ section }: { section: BiddingHandSection }) {
     {section.paragraphs?.map((text, i) => <p key={i}>{text}</p>)}
     {source && <p><a href={source.url} target="_blank" rel="noreferrer">{source.label}</a></p>}
     {items && <ul>{items.map((item, i) => <li key={i}>{item}</li>)}</ul>}
-    {table && <div className="article-table" tabIndex={0} role="region" aria-label={section.title}>
-      <table aria-label={section.title}>
-        <thead><tr>{table[0].map((label, i) => <th scope="col" key={i}>{label}</th>)}</tr></thead>
-        <tbody>{table.slice(1).map(([label, ...values], i) => <tr key={i}>
-          <th scope="row">{label}</th>
-          {values.map((value, j) => <td key={j}>{value}</td>)}
-        </tr>)}</tbody>
-      </table>
-    </div>}
-    {dialogue && <figure className="conversation">
-      <figcaption>Exemplo de conversa</figcaption>
-      {dialogue.map(([speaker, line], i) => <p key={i}><strong>{speaker}</strong> {line}</p>)}
-    </figure>}
+    {table && <ArticleTable title={section.title} headers={table[0]} rows={table.slice(1)} />}
+    {dialogue && <Dialogue lines={dialogue} />}
     {example && <figure className="conversation"><figcaption>Exemplo de mensagem</figcaption><blockquote>{example}</blockquote></figure>}
+    <EditorialBlocks title={section.title} blocks={section.blocks} />
   </section>
 }
 
@@ -139,7 +120,7 @@ export function EditorialPreview({ editorial, reset, busy }: {
       <span className="eyebrow">PRÉVIA EDITORIAL</span>
       <button type="button" className="quiet" disabled={busy} onClick={reset}>Novo post</button>
     </div>
-    <p className="muted">Para editar este conteúdo, use o Codex com o formato original do blog.</p>
+    <p className="muted">Para editar, peça à IA que use o formato original do blog pelo MCP.</p>
     <p className="byline">{'category' in post ? post.category : 'Radar de RH'}{'kind' in post && ' · ' + post.kind}</p>
     <h2>{post.title}</h2>
     <p className="deck">{post.summary}</p>

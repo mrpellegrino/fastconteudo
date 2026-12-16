@@ -41,3 +41,12 @@ Revisão independente do diff sobre `0f18869` com a seleção de regras de
 [fundação](fundacao.md). Sem bloqueios para a migração por etapas. O parecer
 complementar aprovou os ajustes de recuperação do rascunho na mesma aba após
 expiração da sessão e o suporte opcional a um salto de proxy confiável.
+
+## CMS para agentes em 16/12/2026
+
+Revisão independente do FastConteúdo sobre `789f4df` e das integrações
+dos dois blogs, com a seleção de regras de [fundação](fundacao.md).
+O parecer final aprovou a verificação de versão dentro da fila de escrita,
+a rejeição de slugs reservados no PontoK e a validação de links alinhada
+aos consumidores. A orientação de revisão explica como preservar as datas
+editoriais que determinam a ordem das publicações.

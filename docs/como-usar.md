@@ -9,6 +9,7 @@ Neste guia você vai configurar as chaves de um site, salvar um rascunho, public
 | Cadastrar um blog ou emitir, renovar e revogar chaves | [Gerenciar sites](#cadastrar-um-site-e-gerenciar-chaves) |
 | Escrever, publicar, corrigir ou retirar um post | [Usar o painel](#usar-o-painel) |
 | Ver o resultado sem alterar seu site | [Rodar o blog de demonstração](#rodar-o-blog-de-demonstração) |
+| Orientar a IA para criar ou revisar conteúdo | [Copiar instruções no painel](#orientar-a-ia-pelo-painel) |
 | Enviar pelo assistente | [Conectar o Codex por MCP](#conectar-o-codex-por-mcp) |
 | Enviar fotos, legendas, tabelas ou fontes | [Escolher o formato e enviar a capa](#escolher-o-formato-e-enviar-a-capa) |
 | Automatizar e conectar seu site | [Preparar a rotina diária](#preparar-a-rotina-diária) · [Integrar o blog real](#integrar-o-blog-real) |
@@ -147,7 +148,7 @@ Clique em **Salvar rascunho**. O cartão aparece em **Seus posts** com o estado 
 - **Retirar do ar** devolve o texto para rascunho. A consulta de detalhe com o par de leitura volta a responder `404`. É possível publicar novamente com o mesmo slug.
 
 > [!WARNING]
-> Salvar uma edição de um artigo publicado também o retira do ar até a republicação. Não há histórico de revisões. Se precisar manter a página disponível durante uma revisão longa, prepare a nova versão fora do post publicado. Guarde uma cópia do original antes da substituição.
+> Salvar como rascunho retira a versão publicada do ar. Para corrigir um documento estruturado publicado, use `publish_revision` com autorização e a versão lida. O CMS não mantém histórico de revisões. Guarde uma cópia do original.
 
 ## Rodar o blog de demonstração
 
@@ -175,6 +176,17 @@ node --env-file=.env.blog docs/exemplos/blog.mjs
 O exemplo usa Node.js, escuta na porta 3412 do computador local, pagina dez itens por vez e mostra o conteúdo como texto simples. A API identifica o acervo pelo par Client ID e Client Secret. A lista devolve `site` e `slug` para o exemplo montar os links de cada artigo.
 
 Para testar outro site ou uma instalação remota, pare com `Ctrl+C`, troque as três linhas em `.env.blog` e execute o mesmo comando. Variáveis já definidas no ambiente do processo têm prioridade sobre o arquivo. Use a URL HTTPS final da instalação remota, incluindo `/fastconteudo/` se necessário.
+
+## Orientar a IA pelo painel
+
+1. Em **Gerenciar sites**, selecione o blog. Configure o [adaptador MCP](#conectar-o-codex-por-mcp) com o token desse site.
+2. Abra **Como orientar a IA pelo MCP** e clique em **Copiar instruções para a IA**. O texto inclui o site e o fluxo de trabalho, sem credenciais.
+3. Cole as instruções na sessão do agente e acrescente a pauta, as fontes, as imagens autorizadas e até onde ele pode avançar. O painel copia o roteiro. A tarefa roda no cliente MCP.
+4. Para testar a descoberta sem gravar, envie um pedido como este.
+
+> No site pontok, leia get_site_config e get_editorial_guidelines. Obtenha o modelo pontok-v1 em get_post_template. Consulte get_available_blocks e get_block_schema para callout e table. Mostre uma seção com alerta e comparação dos horários de entrega. Não envie arquivos nem salve ou publique.
+
+Consulte os [dez blocos e o exemplo de seção](editorial/contrato.md#blocos-dos-artigos). Os artigos completos exigem capa previamente enviada. Para uma proposta sem capa, teste o Radar. A prévia do MCP é textual e não grava. Depois de salvar um rascunho, use **Ver prévia** para a conferência visual no painel.
 
 ## Conectar o Codex por MCP
 
@@ -229,11 +241,13 @@ Se a resposta trouxer uma lista vazia, confira o canal, o ambiente e o total de 
 
 ### 3. Criar e conferir pelo Codex
 
-> No MCP fastconteudo-local, consulte get_post para o site pontok e o slug teste-atendimento. Se já existir, preserve o conteúdo e me avise. Só crie se a consulta retornar 404. Use save_post para escrever um rascunho Markdown com um exemplo de confirmação de pedido. Releia com get_post e me mostre o título, o resumo e o texto. Aguarde minha revisão.
+> No MCP fastconteudo-local, use get_post_template com site pontok e formato pontok-radar-v1. Em uma instância de teste, adapte o modelo fictício para o slug teste-atendimento. Confira get_post e só prossiga se o registro estiver ausente (HTTP 404). Execute validate_post e preview_post. Se houver conflitos ou avisos, pare e me avise. Salve o rascunho com save_editorial_post e expectedVersion igual a "new". Releia com get_post e mostre a nota. Aguarde minha revisão.
 
 Abra **PontoK** no painel e confira o cartão. Se o painel já estava aberto, alterne para outro canal e volte para atualizar a lista. Depois da revisão, publique pelo botão do cartão ou envie uma instrução explícita.
 
-> Pelo MCP fastconteudo-local, publique somente o post pontok/teste-atendimento com publish_post. Confira com get_post se o estado é published e se o título e o conteúdo correspondem ao rascunho aprovado.
+> Pelo MCP fastconteudo-local, confirme com get_post que pontok/teste-atendimento continua igual à versão aprovada. Publique somente essa nota com publish_post e o updatedAt conferido em expectedVersion. Confirme o estado published e o conteúdo com get_post.
+
+Para corrigir uma publicação estruturada, guarde o `updatedAt` original, valide o documento completo e confira a prévia. Com autorização de publicação, use `publish_revision` com esse valor em `expectedVersion` e releia o resultado. Em HTTP 409, compare o registro atual com a versão lida antes de prosseguir. Não force a alteração com um timestamp mais recente.
 
 Use `unpublish_post` com o mesmo canal e slug para retirar o texto. Em caso de falha de conexão, consulte o estado com `get_post` antes de repetir a gravação.
 
@@ -248,9 +262,9 @@ Os arquivos abaixo são argumentos das ferramentas MCP. Os dados, links e fontes
 | [Nota do Radar](exemplos/radar.json) | `save_editorial_post` | Veículo, autoria, link e aplicação prática. Pode ser enviada sem imagem |
 | [Guia BiddingHand](exemplos/biddinghand.json) | `save_editorial_post` | Tabela, diálogo, mensagem, fonte e chamada para o produto |
 
-O Radar é o caminho mais curto para testar um documento estruturado sem preparar uma imagem. Em uma sessão aberta na pasta deste projeto, experimente o pedido abaixo.
+O Radar permite experimentar um documento estruturado sem preparar uma imagem ou abrir arquivos do projeto.
 
-> Use somente fastconteudo-local. Leia docs/exemplos/radar.json. Confira se já existe um post com o mesmo site e slug. Se a consulta retornar 404, passe o JSON para save_editorial_post, confirme com get_post e mantenha a nota como rascunho. Se houver qualquer outro erro, pare e descreva o problema.
+> Use somente fastconteudo-local. Peça um modelo pontok-radar-v1 com get_post_template no site pontok. Teste o campo template com validate_post e preview_post. Mostre o texto e os avisos sem gravar.
 
 ### Imagens e legendas
 
@@ -258,11 +272,11 @@ O Radar é o caminho mais curto para testar um documento estruturado sem prepara
 2. Chame `upload_image` com `{"site":"pontok","filename":"capa.webp"}` ou o ID do blog de destino. O retorno contém `url`, `width` e `height`. O campo `url` começa com `/media/`. Preserve esse caminho relativo ao salvar.
 3. No Markdown, copie apenas o valor de `url` para `coverImage`. Nos dois exemplos de artigo estruturado, substitua `SUBSTITUA_PELA_URL_DO_UPLOAD` e as dimensões por **todos os três valores** do upload em `media.cover`.
 4. Escreva o texto alternativo em `alt`, a legenda em `caption` e o crédito em `credit`. Atualize ou remova `sourceName` conforme o arquivo. Se a imagem for apenas decorativa, use `decorative: true` e `alt: ""`. Para uma miniatura distinta, faça outro upload e preencha `media.thumbnail`.
-5. Salve o documento, releia-o e abra **Ver prévia** no painel. Confira os recortes, as fontes, as tabelas e a ordem das seções antes de publicar.
+5. Para um documento estruturado, use `validate_post` e `preview_post` antes de gravar. Depois de salvar o rascunho, releia-o e abra **Ver prévia** no painel para conferir os recortes, as fontes, as tabelas e a ordem das seções.
 
 Se você já separou uma imagem de teste que pode ficar pública, experimente este pedido ao Codex. Para este exemplo, registre um segundo adaptador chamado `fastconteudo-biddinghand` com o ID `biddinghand` e o token MCP desse site.
 
-> Use apenas fastconteudo-biddinghand. Leia docs/exemplos/biddinghand.json e confira o par site e slug com get_post. Prossiga apenas se receber HTTP 404. Envie capa.webp com upload_image para biddinghand. Use a URL, a largura e a altura retornadas em media.cover. Preserve a estrutura do guia e salve com save_editorial_post. Confira o resultado com get_post e me mostre a capa, o texto alternativo, a legenda e o crédito para revisão. Mantenha o post como rascunho.
+> Use apenas fastconteudo-biddinghand. Obtenha o modelo biddinghand-v1 com get_post_template e confira a chave com get_post. Prossiga apenas se receber HTTP 404. Envie capa.webp com upload_image. Use a URL, a largura e a altura retornadas em media.cover. Adapte a descrição e os créditos à imagem. Valide com validate_post e confira preview_post. Salve o exemplo local com save_editorial_post e expectedVersion igual a "new". Releia com get_post e me mostre a capa, o texto alternativo, a legenda e o crédito. Mantenha o post como rascunho.
 
 > [!IMPORTANT]
 > A imagem fica pública no momento do envio, mesmo se o post for um rascunho. Retirar o texto do ar não revoga a URL do arquivo. Use apenas imagens próprias para divulgação.
@@ -274,6 +288,8 @@ Ao enviar por HTTP, coloque `site` e `slug` na rota e remova esses dois campos *
 | Formato | Rota administrativa |
 | --- | --- |
 | Markdown | `PUT /admin/posts/{site}/{slug}` |
+| Validar e obter a prévia | `POST /admin/posts/{site}/{slug}/validate` e `POST /admin/posts/{site}/{slug}/preview` |
+| Corrigir uma publicação estruturada | `POST /admin/posts/{site}/{slug}/revision?expectedVersion={updatedAt}` |
 | Artigo ou Radar | `PUT /admin/posts/{site}/{slug}/editorial` |
 | Publicar após revisão | `POST /admin/posts/{site}/{slug}/publish` |
 | Voltar a rascunho | `POST /admin/posts/{site}/{slug}/unpublish` |
@@ -286,7 +302,7 @@ O agendamento fica no cliente que executa o Codex. Selecione a pasta de trabalho
 
 **Modelo de instrução para gerar rascunhos**
 
-> Use apenas o MCP fastconteudo-local e o canal pontok. Consulte os posts recentes e escolha uma pauta inédita sobre organização da equipe. Registre as fontes verificadas. Se faltarem fontes ou houver conflito com um artigo existente, avise e encerre sem gravar. Use um slug estável, confira com get_post e só crie após um 404. Salve um rascunho Markdown com save_post, confira o documento gravado e informe o canal, o slug e as fontes. Deixe a publicação para revisão manual. Não altere arquivos do site nem faça push.
+> Use apenas o MCP fastconteudo-local e o canal pontok. Consulte os posts recentes e escolha uma pauta inédita sobre organização da equipe. Registre as fontes verificadas. Se faltarem fontes ou houver conflito com um artigo existente, avise e encerre sem gravar. Use um slug estável, confira com get_post e só crie após um 404. Consulte get_site_config, get_editorial_guidelines e get_post_template para pontok-v1. Use a capa autorizada e valide a proposta com validate_post e preview_post. Se faltar a capa, avise e pare. Salve com save_editorial_post e expectedVersion igual a "new", confira o documento com get_post e informe o canal, o slug e as fontes. Deixe a publicação para revisão manual. Não altere arquivos do site nem faça push.
 
 Para publicação automática, indique expressamente o canal de destino, os critérios de qualidade e quando chamar `publish_post`. Confira o resultado na página do blog. Uma tarefa antiga que ainda escreve nos arquivos do blog precisa ser adaptada. Instalar o MCP não muda as instruções existentes.
 
@@ -310,7 +326,7 @@ Ao migrar um acervo existente, faça backup, mantenha os slugs e valide uma amos
 | HTTP 403 ou erro de origem | As chamadas de leitura Basic e do MCP devem partir do servidor e omitir o cabeçalho `Origin`. |
 | HTTP 400 ao salvar | Verifique o canal, o slug e os campos. Em artigos estruturados confira as dimensões da imagem e se o slug da rota corresponde ao documento. |
 | HTTP 404 no detalhe do blog | Consulte `get_post` no mesmo canal. Confirme o slug e se o estado é `published`. |
-| HTTP 409 | No cadastro, confira se o ID já existe. Ao salvar um artigo, verifique se o slug pertence a outro formato. |
+| HTTP 409 | Confira o ID de site, o formato do slug e a versão original. Releia com `get_post`. `publish_revision` exige uma publicação estruturada e o `updatedAt` correspondente. |
 | HTTP 429 | Aguarde a janela de um minuto e reduza a frequência das chamadas administrativas. O limite é 120 chamadas administrativas por minuto por IP, com uma cota de 10 falhas de login no mesmo período. |
 | O blog exibe uma versão antiga | Verifique o detalhe público, o cache do site e se a consulta ainda ocorre somente no build. |
 | A capa aparece no painel e falha no site | Confirme a base pública e o prefixo de `/media/`. Se o navegador buscar os arquivos de outro domínio por JavaScript ou canvas, confira `CORS_ORIGINS`. |

@@ -26,6 +26,17 @@ interface Source {
   url: string
 }
 
+export type EditorialBlock =
+  | { type: 'paragraph' | 'heading'; text: string }
+  | { type: 'callout'; tone: 'info' | 'warning' | 'tip'; title: string; text: string }
+  | { type: 'table'; headers: string[]; rows: string[][]; caption?: string }
+  | { type: 'list'; items: string[]; ordered?: boolean }
+  | { type: 'quote'; text: string; author: string; source?: Source }
+  | { type: 'dialogue'; lines: [string, string][] }
+  | { type: 'faq'; items: { question: string; answer: string }[] }
+  | { type: 'cta'; label: string; url: string }
+  | { type: 'image'; image: EditorialImage }
+
 export interface Credit {
   name: string
   role: string
@@ -55,7 +66,7 @@ export interface PontoKArticle extends Headline {
   featured?: boolean
   position?: number
   intro: string
-  sections: { title: string; paragraphs: string[] }[]
+  sections: { title: string; paragraphs: string[]; blocks?: EditorialBlock[] }[]
   example: string
   checklist: string[]
   solution: string
@@ -74,6 +85,7 @@ export interface BiddingHandSection {
   dialogue?: [string, string][]
   items?: string[]
   example?: string
+  blocks?: EditorialBlock[]
 }
 
 export interface BiddingHandArticle extends Headline {

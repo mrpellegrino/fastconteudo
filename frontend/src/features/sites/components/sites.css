@@ -54,6 +54,21 @@ body:has(.site-manager[open]) { overflow: hidden; }
 .site-manager .site-feed { background: #edf3eb; border-radius: 10px; padding: 18px; margin-bottom: 14px; }
 .site-manager .site-feed p { margin: 8px 0 0; font-size: 13px; }
 .site-manager code { font-size: 13px; }
+.mcp-guide {
+  margin: 0 0 16px;
+  border: 1px solid #d9dfd3;
+  border-radius: 10px;
+  padding: 0 14px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.mcp-guide summary { color: #174d3c; padding: 12px 0; cursor: pointer; font-weight: 600; }
+.mcp-guide[open] { padding-bottom: 14px; }
+.mcp-guide p { margin-top: 0; }
+.mcp-guide ol { padding-left: 1.35rem; }
+.mcp-guide li + li { margin-top: 8px; }
+.mcp-guide li::marker { color: #174d3c; font-weight: 600; }
+.mcp-guide p[role="status"] { margin-top: 8px; color: #305445; }
 .site-copy {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

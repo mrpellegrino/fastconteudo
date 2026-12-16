@@ -623,6 +623,40 @@ async function checkSites(request, data, pontok, biddinghand, rotate) {
     ),
   );
   const edit = '/admin/posts/blog-3/' + slug;
+  const schemaPath = '/admin/posts/blog-3/schema/pontok-radar-v1';
+  assert.equal((await get(schemaPath, pontok.secret)).status, 401);
+  assert.equal((await get(schemaPath, pair)).status, 401);
+  assert.equal((await get(schemaPath, secret)).status, 200);
+  assert.equal(
+    (await get('/admin/posts/pontok/schema/biddinghand-v1', pontok.secret))
+      .status,
+    400,
+  );
+  for (const operation of ['validate', 'preview', 'revision']) {
+    for (const unauthorized of [pair, pontok.secret, false])
+      assert.equal(
+        (await request(edit + '/' + operation, 'POST', item, unauthorized))
+          .status,
+        401,
+      );
+  }
+  const preview = await (
+    await request(edit + '/preview', 'POST', item, secret)
+  ).json();
+  assert.equal(preview.valid, true);
+  assert.equal(preview.expectedVersion, 'new');
+  assert.equal((await get(edit, secret)).status, 404);
+  assert.equal(
+    (
+      await request(
+        edit + '/revision?expectedVersion=new',
+        'POST',
+        item,
+        secret,
+      )
+    ).status,
+    409,
+  );
   const feed = posts + '&format=pontok-radar-v1';
   const batch = feed + '&include=editorial&pageSize=100';
   assert.equal(
@@ -644,6 +678,50 @@ async function checkSites(request, data, pontok, biddinghand, rotate) {
   assert.equal(meta.total, 1);
   assert.deepEqual(entries[0].editorial, item);
   assert.equal(entries[0].content, undefined);
+  const initial = await (await get(edit, secret)).json();
+  const version = encodeURIComponent(initial.updatedAt);
+  assert.equal(
+    (await request(edit + '/revision', 'POST', item, secret)).status,
+    409,
+  );
+  const writes = await Promise.all(
+    ['Primeira', 'Segunda'].map((title) =>
+      request(
+        edit + '/revision?expectedVersion=' + version,
+        'POST',
+        { ...item, document: { ...item.document, title } },
+        secret,
+      ),
+    ),
+  );
+  assert.deepEqual(writes.map((w) => w.status).sort(), [200, 409]);
+  const revised = await (await get(edit, secret)).json();
+  assert.equal(revised.status, 'published');
+  assert.equal(revised.publishedAt, initial.publishedAt);
+  assert.notEqual(revised.updatedAt, initial.updatedAt);
+  assert.equal(
+    (
+      await request(
+        edit + '/editorial?expectedVersion=' + version,
+        'PUT',
+        item,
+        secret,
+      )
+    ).status,
+    409,
+  );
+  assert.equal(
+    (
+      await request(
+        edit + '/unpublish?expectedVersion=' + version,
+        'POST',
+        null,
+        secret,
+      )
+    ).status,
+    409,
+  );
+  assert.deepEqual(await (await get(edit, secret)).json(), revised);
   await request(edit + '/unpublish', 'POST', null, secret);
   assert.equal((await (await get(batch, pair)).json()).data.length, 0);
   const [reader, writer] = await Promise.all([

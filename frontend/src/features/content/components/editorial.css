@@ -32,7 +32,7 @@
 }
 .editorial-preview a { color: #16503b; text-underline-offset: 3px; }
 .editorial-preview li + li { margin-top: 6px; }
-.editorial-preview ul { padding-left: 1.25rem; }
+.editorial-preview ul, .editorial-preview ol { padding-left: 1.5rem; }
 .editorial-preview figure { margin: 1.25rem 0; }
 .editorial-image img { width: 100%; height: auto; border-radius: 6px; display: block; }
 .editorial-image figcaption { margin-top: 8px; }
@@ -46,8 +46,30 @@
 .editorial-preview aside p:last-child, .editorial-preview .conversation p:last-child { margin-bottom: 0; }
 .conversation figcaption { color: #305445; font-weight: 600; }
 .editorial-preview blockquote { padding-left: 14px; border-left: 3px solid #b4cba9; margin: 12px 0; }
-.article-table { overflow-x: auto; }
+.editorial-quote figcaption { margin-left: 17px; font-size: 14px; color: #42564c; }
+.editorial-preview .callout {
+  margin: 1.25rem 0;
+  border-left: 4px solid #467153;
+}
+.editorial-preview .callout-info { background: #eaf3f6; border-left-color: #407388; }
+.editorial-preview .callout-warning { background: #f9efd7; border-left-color: #96600e; }
+.callout small { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+.callout strong { display: block; font-size: 17px; }
+.callout p { margin-top: 4px; }
+.editorial-preview .editorial-cta {
+  display: inline-block;
+  max-width: 100%;
+  padding: 10px 16px;
+  color: white;
+  background: #174d3c;
+  text-decoration: none;
+  font-weight: 600;
+  border-radius: 8px;
+}
+.editorial-preview .editorial-cta:hover { background: #103d2e; text-decoration: underline; }
+.article-table { overflow-x: auto; margin: 1.25rem 0; }
 .article-table table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.article-table caption { font-weight: 600; text-align: left; padding-bottom: 8px; }
 .article-table th, .article-table td {
   min-width: 7rem;
   text-align: left;
@@ -58,6 +80,9 @@
 .article-table thead { background: #f4f6ef; }
 .editorial-preview details { margin: 20px 0; }
 .editorial-preview summary { cursor: pointer; font-weight: 600; }
+.editorial-faq { margin: 1.25rem 0; border-bottom: 1px solid #d9dfd3; }
+.editorial-faq details { border-top: 1px solid #d9dfd3; margin: 0; padding: 12px 0; }
+.editorial-faq p { margin-bottom: 0; }
 @media (max-width: 520px), (min-width: 801px) and (max-width: 1000px) {
   .card-copy { flex-direction: column; }
   .post-thumbnail { width: 100%; }

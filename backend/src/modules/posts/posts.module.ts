@@ -1,3 +1,5 @@
+import { InspectEditorialUseCase } from './application/use-cases/inspect-editorial.usecase';
+import { EditorialSchemaUseCase } from './application/use-cases/editorial-schema.usecase';
 import { Module } from '@nestjs/common';
 import { MediaModule } from '../media/media.module';
 import { SitesModule } from '../sites/sites.module';
@@ -16,6 +18,8 @@ import { SaveEditorialUseCase } from './application/use-cases/save-editorial.use
   imports: [MediaModule, SitesModule],
   controllers: [PostsController, PublishedPostsController],
   providers: [
+    InspectEditorialUseCase,
+    EditorialSchemaUseCase,
     SaveEditorialUseCase,
     PostsRepository,
     VerifyPostSitesUseCase,

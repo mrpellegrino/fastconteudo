@@ -44,6 +44,11 @@ async function seedEditorial(page, base, token) {
     credit: 'Arquivo de teste',
   };
   const thumbnail = await image(416, 234, 'Miniatura de teste');
+  const inline = {
+    ...(await image(608, 342, 'Detalhe do desenho')),
+    caption: 'Confirmação do acabamento.',
+    credit: 'Equipe da loja',
+  };
   await send('posts/biddinghand/guia-teste/editorial', 'PUT', {
     format: 'biddinghand-v1',
     document: {
@@ -72,6 +77,21 @@ async function seedEditorial(page, base, token) {
             label: 'Fonte de teste',
             url: 'https://example.org/artigo',
           },
+          blocks: [
+            { type: 'heading', text: 'Desenho aprovado' },
+            { type: 'paragraph', text: 'Referência do pedido <strong>45</strong>.' },
+            { type: 'image', image: inline },
+            { type: 'quote', text: 'Prefiro as portas de correr.', author: 'Célia',
+              source: { label: 'Entrevista', url: 'https://example.org/entrevista' } },
+          ],
+        },
+        {
+          title: 'Combine a entrega',
+          blocks: [
+            { type: 'dialogue', lines: [['Loja', 'Podemos ir às 9h?'], ['Célia', 'Pode ser!']] },
+            { type: 'faq', items: [{ question: 'Como remarcar?', answer: 'Ligue para a equipe.' }] },
+            { type: 'cta', label: 'Escolher horário', url: 'https://example.org/entrega' },
+          ],
         },
       ],
       help: {
@@ -104,7 +124,18 @@ async function seedEditorial(page, base, token) {
       },
       intro: 'Compare os períodos.',
       sections: [
-        { title: 'Qual mês escolher?', paragraphs: ['Use o mês anterior.'] },
+        {
+          title: 'Qual mês escolher?',
+          paragraphs: ['Use o mês anterior.'],
+          blocks: [
+            { type: 'callout', tone: 'warning', title: 'Período de análise', text: 'Confira o ano.' },
+            { type: 'table', caption: 'Períodos disponíveis', headers: ['Mês', 'Ano', 'Relatório'],
+              rows: [['Dezembro', '2025', 'Final'], ['Janeiro', '2026', 'Parcial']] },
+            { type: 'list', ordered: true, items: ['Escolha o período.', 'Confirme o filtro.'] },
+            { type: 'callout', tone: 'tip', title: 'Para repetir a consulta', text: 'Salve o filtro.' },
+            { type: 'callout', tone: 'info', title: 'Competência', text: 'Os dados são mensais.' },
+          ],
+        },
       ],
       example: 'Relatório de janeiro.',
       checklist: ['Conferir o total.'],
@@ -128,7 +159,7 @@ async function seedEditorial(page, base, token) {
       solution: 'Confira os registros no PontoK.',
     },
   });
-  return { cover, thumbnail };
+  return { cover, thumbnail, inline };
 }
 
 async function checkWidths(page) {
@@ -144,7 +175,7 @@ async function checkWidths(page) {
 }
 
 async function checkEditorial(page, base, token) {
-  const { cover, thumbnail } = await seedEditorial(page, base, token);
+  const { cover, thumbnail, inline } = await seedEditorial(page, base, token);
   const button = (name) => page.getByRole('button', { name, exact: true });
   const preview = page.getByRole('article', { name: 'Prévia editorial' });
   const card = (title) => page.locator('.post-card').filter({ hasText: title });
@@ -186,13 +217,25 @@ async function checkEditorial(page, base, token) {
     await preview.innerText(),
     /Legenda da capa[\s\S]*Arquivo de teste/,
   );
-  await preview.getByText('Exemplo de conversa').waitFor();
+  assert.equal(await preview.getByText('Exemplo de conversa').count(), 2);
   await preview.getByText('Confirmo até amanhã.').waitFor();
   assert.equal(
     await preview.getByRole('cell', { name: 'Terça-feira' }).count(),
     1,
   );
   assert.match(await preview.innerText(), /Vendedora\s+Na terça\./);
+  const internalImage = preview.getByRole('img', { name: inline.alt });
+  assert.equal(await internalImage.getAttribute('src'), base + inline.url);
+  await internalImage.evaluate(image => image.decode());
+  assert.match(
+    await preview.innerText(),
+    /Confirmo até amanhã\.[\s\S]*Desenho aprovado[\s\S]*<strong>45<\/strong>[\s\S]*Confirmação do acabamento\.[\s\S]*Equipe da loja[\s\S]*Célia[\s\S]*Combine a entrega[\s\S]*Podemos ir às 9h\?/,
+  );
+  assert.equal(await preview.getByRole('link', { name: 'Entrevista' }).getAttribute('href'), 'https://example.org/entrevista');
+  assert.equal(await preview.getByRole('link', { name: 'Escolher horário' }).getAttribute('href'), 'https://example.org/entrega');
+  assert.ok(await preview.getByText('Ligue para a equipe.').isHidden());
+  await preview.getByText('Como remarcar?').click();
+  assert.ok(await preview.getByText('Ligue para a equipe.').isVisible());
   assert.match(await preview.innerText(), /quero conferir meu processo/);
   assert.equal(
     await preview
@@ -209,6 +252,17 @@ async function checkEditorial(page, base, token) {
   await button('PontoK').click();
   await open('Como conferir um relatório?');
   assert.equal(await preview.locator('img').first().getAttribute('alt'), '');
+  const table = preview.getByRole('table', { name: 'Períodos disponíveis' });
+  assert.equal(await table.getByRole('columnheader').count(), 3);
+  assert.equal(await table.getByRole('rowheader').count(), 2);
+  assert.equal(await table.getByRole('cell', { name: 'Parcial' }).count(), 1);
+  assert.equal(await preview.locator('ol li').count(), 2);
+  assert.match(
+    await preview.innerText(),
+    /Use o mês anterior\.[\s\S]*Atenção[\s\S]*Confira o ano\.[\s\S]*Dezembro[\s\S]*Confirme o filtro\.[\s\S]*Dica[\s\S]*Informação[\s\S]*Um exemplo na prática/i,
+  );
+  await checkWidths(page);
+  assert.ok(await table.evaluate(element => element.parentElement.scrollWidth > element.parentElement.clientWidth));
   assert.match(
     await preview.innerText(),
     /02\/01\/2026 · Revisado em 03\/01\/2026/,
@@ -306,6 +360,7 @@ async function checkMountedPanel(page, base, login) {
   await card.getByRole('img', { name: 'Miniatura de teste' }).evaluate(image => image.decode());
   await card.getByRole('button', { name: 'Ver prévia' }).click();
   await page.getByRole('img', { name: 'Capa de teste' }).evaluate(image => image.decode());
+  await page.getByRole('img', { name: 'Detalhe do desenho' }).evaluate(image => image.decode());
   await card.getByRole('button', { name: 'Publicar', exact: true }).click();
   await page.getByText('Post publicado e disponível na API.', { exact: true }).waitFor();
   assert.ok(requests.some(url => url.startsWith(mount + '/admin/posts?')));

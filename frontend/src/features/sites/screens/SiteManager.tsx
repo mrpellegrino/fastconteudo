@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useSiteManager } from '../hooks/useSiteManager'
 import type { ManagerProps } from '../hooks/useSiteManager'
 import { SiteForm } from '../components/SiteForm'
+import { McpGuide } from '../components/McpGuide'
 import { IssuedCredentials, SiteCredentials } from '../components/SiteCredentials'
 import '../components/sites.css'
 
@@ -47,6 +48,7 @@ export function SiteManager(props: ManagerProps) {
         <span>Acesso entre servidores</span>
         <button className="quiet" onClick={() => model.show({ mode: 'edit' })}>Editar site</button>
       </div>
+      <McpGuide key={site.id} siteId={site.id} />
       <SiteCredentials site={site} ask={model.ask} />
     </>}
     {(view.mode === 'create' || view.mode === 'edit') &&

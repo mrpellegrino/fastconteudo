@@ -101,8 +101,26 @@ test("MCP SDK: credenciais por site, publicação, formatos e imagens", async ()
     assert.equal(signIn.status, 200);
     token = (await signIn.json()).token;
     const client = await connect(token);
-    assert.equal((await client.listTools()).tools.length, 7);
-    const pk = await manageSite("/pontok/rotate", { key: "client" });
+    const toolNames = (await client.listTools()).tools.map((t) => t.name);
+    for (const name of [
+      "publish_revision",
+      "get_site_config",
+      "get_available_blocks",
+      "get_block_schema",
+      "get_post_template",
+      "get_editorial_guidelines",
+      "preview_post",
+      "validate_post",
+      "list_posts",
+      "get_post",
+      "upload_image",
+      "save_editorial_post",
+      "save_post",
+      "publish_post",
+      "unpublish_post",
+    ])
+      assert.ok(toolNames.includes(name), name);
+    const pk = await manageSite("/pontok/rotate", { key: "both" });
     const bh = await manageSite("/biddinghand/rotate", { key: "client" });
     const key = { site: "pontok", slug: "teste-mcp" };
     const saved = await client.callTool({
@@ -219,6 +237,128 @@ test("MCP SDK: credenciais por site, publicação, formatos e imagens", async ()
         },
       },
     };
+    // Um agente sem acesso ao repositório monta uma matéria usando só o que o MCP informa.
+    async function checkAgentJourney() {
+      const ai = await connect(pk.secret, "pontok");
+      const invoke = async (name, args = {}) => {
+        const result = await ai.callTool({ name, arguments: args });
+        assert.ok(!result.isError, result.content[0].text);
+        return JSON.parse(result.content[0].text);
+      };
+      async function denied(name, args, pattern) {
+        const result = await ai.callTool({ name, arguments: args });
+        assert.ok(result.isError, name);
+        assert.match(result.content[0].text, pattern);
+      }
+      const config = await invoke("get_site_config");
+      assert.equal(config.defaultFormat, "pontok-v1");
+      const { template } = await invoke("get_post_template", {
+        format: config.defaultFormat,
+      });
+      const keywords = (await invoke("get_available_blocks")).blocks;
+      assert.equal(keywords.length, 10);
+      const blocks = [];
+      for (const { type } of keywords) {
+        const { example, schema } = await invoke("get_block_schema", { type });
+        assert.equal(schema.properties.type.const, type);
+        if (type === "image") example.image = { ...native.media.cover };
+        blocks.push(example);
+      }
+      template.media.cover = native.media.cover;
+      template.document.sections[0].blocks = blocks;
+      const ref = { slug: template.slug };
+      const reserved = structuredClone(template);
+      reserved.document.slug = reserved.slug = "guias";
+      await denied("validate_post", reserved, /Slug reservado/);
+      const invalid = structuredClone(template);
+      invalid.document.sections[0].blocks
+        .find((b) => b.type === "table")
+        .rows[0].pop();
+      await denied(
+        "validate_post",
+        invalid,
+        /blocks[.][0-9]+[.]rows[.]0.*célula por coluna/,
+      );
+      const wrongImage = structuredClone(template);
+      wrongImage.document.sections[0].blocks.find((b) => b.type === "image")
+        .image.width++;
+      await denied("preview_post", wrongImage, /blocks[.][0-9]+[.]image/);
+      const badLink = structuredClone(template);
+      badLink.document.sections[0].blocks.find((b) => b.type === "cta").url =
+        "javascript:void(0)";
+      await denied("validate_post", badLink, /HTTPS/);
+      badLink.document.sections[0].blocks.find((b) => b.type === "cta").url =
+        "https://example.org/a\\b";
+      await denied("validate_post", badLink, /HTTPS/);
+      assert.ok((await invoke("validate_post", template)).valid);
+      const prior = await invoke("preview_post", template);
+      assert.equal(prior.expectedVersion, "new");
+      assert.ok(
+        prior.preview.text.includes(
+          blocks.find((b) => b.type === "callout").title,
+        ),
+      );
+      assert.deepEqual(
+        prior.preview.outline[0].blocks,
+        blocks.map((b) => b.type),
+      );
+      await denied("get_post", ref, /HTTP 404/);
+      const draft = await invoke("save_editorial_post", {
+        ...template,
+        expectedVersion: prior.expectedVersion,
+      });
+      await denied(
+        "save_editorial_post",
+        { ...template, expectedVersion: "new" },
+        /HTTP 409/,
+      );
+      await denied(
+        "publish_revision",
+        { ...template, expectedVersion: draft.updatedAt },
+        /HTTP 409/,
+      );
+      const reread = await invoke("get_post", ref);
+      assert.deepEqual(reread.editorial.document, template.document);
+      const published = await invoke("publish_post", {
+        ...ref,
+        expectedVersion: reread.updatedAt,
+      });
+      await denied(
+        "publish_post",
+        { ...ref, expectedVersion: reread.updatedAt },
+        /HTTP 409/,
+      );
+      template.document.title = "Versão revisada";
+      assert.equal(
+        (await invoke("preview_post", template)).currentStatus,
+        "published",
+      );
+      const pathAI = "/pontok/" + ref.slug;
+      const readArticle = async () => (await readPosts(pathAI, pk)).json();
+      assert.equal((await readArticle()).title, reread.title);
+      await denied(
+        "publish_revision",
+        { ...invalid, expectedVersion: published.updatedAt },
+        /HTTP 400/,
+      );
+      assert.equal((await readArticle()).title, reread.title);
+      const corrected = await invoke("publish_revision", {
+        ...template,
+        expectedVersion: published.updatedAt,
+      });
+      assert.equal((await readArticle()).title, template.document.title);
+      assert.equal(corrected.publishedAt, published.publishedAt);
+      await denied(
+        "publish_revision",
+        { ...template, expectedVersion: published.updatedAt },
+        /HTTP 409/,
+      );
+      await invoke("unpublish_post", {
+        ...ref,
+        expectedVersion: corrected.updatedAt,
+      });
+    }
+    await checkAgentJourney();
     const nativeSaved = await client.callTool({
       name: "save_editorial_post",
       arguments: { ...nativeKey, ...native },

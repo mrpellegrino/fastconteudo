@@ -1,12 +1,9 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { VerifyImagesUseCase } from '../../../media/application/verify-images.usecase';
 import { articleText, toSummary } from '../editorial';
 import { PostsRepository } from '../../infrastructure/repositories/posts.repository';
-import { editorialSchema } from '../../presentation/dtos/editorial.dto';
+import { validateEditorial, checkFormat } from '../editorial-validation';
+import { checkVersion, nextTimestamp } from '../version';
 import type {
   Post,
   PostKeyDto,
@@ -22,42 +19,33 @@ export class SaveEditorialUseCase {
   async execute(input: {
     key: PostKeyDto;
     data: unknown;
+    expectedVersion?: string;
+    publishRevision?: boolean;
   }): Promise<PostSummary> {
-    const parsed = editorialSchema.safeParse(input.data);
-    if (!parsed.success)
-      throw new BadRequestException({
-        message: 'Estrutura editorial inválida. Nenhum campo foi descartado.',
-        issues: parsed.error.issues,
-      });
-    const editorial = parsed.data;
-    const matchingSite =
-      (input.key.site !== 'pontok' || editorial.format.startsWith('pontok-')) &&
-      (input.key.site !== 'biddinghand' ||
-        editorial.format === 'biddinghand-v1');
-    if (
-      !matchingSite ||
-      ('slug' in editorial.document &&
-        editorial.document.slug !== input.key.slug)
-    )
-      throw new BadRequestException(
-        'Site/slug devem corresponder ao documento original.',
-      );
-    if (editorial.media)
-      await this.verifyImages.execute(Object.values(editorial.media));
+    const editorial = await validateEditorial(
+      input.key,
+      input.data,
+      this.verifyImages,
+    );
     const post = await this.repository.mutate(
       input.key.site,
       input.key.slug,
       (existing) => {
-        if (existing && existing.editorial?.format !== editorial.format)
+        if (
+          input.publishRevision &&
+          (!input.expectedVersion || existing?.status !== 'published')
+        )
           throw new ConflictException(
-            'O endereço já pertence a outro formato editorial.',
+            'Revisão direta exige um post publicado e seu updatedAt em expectedVersion.',
           );
+        checkVersion(existing, input.expectedVersion);
+        checkFormat(existing, editorial);
         if (
           existing?.editorial?.sourceOrder !== undefined &&
           editorial.sourceOrder === undefined
         )
           editorial.sourceOrder = existing.editorial.sourceOrder;
-        const now = new Date().toISOString();
+        const now = nextTimestamp(existing);
         return {
           ...input.key,
           title: editorial.document.title,
@@ -70,7 +58,7 @@ export class SaveEditorialUseCase {
           ],
           coverImage: editorial.media?.cover.url,
           editorial,
-          status: 'draft',
+          status: input.publishRevision ? 'published' : 'draft',
           createdAt: existing?.createdAt ?? now,
           updatedAt: now,
           publishedAt: existing?.publishedAt ?? null,

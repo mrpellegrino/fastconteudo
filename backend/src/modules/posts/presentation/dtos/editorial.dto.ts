@@ -5,7 +5,8 @@ const text = z.string().regex(/\S/, 'Preencha o texto.');
 const slug = text.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const date = z.iso.date();
 const url = text.refine((value) => {
-  if (!/^https:\/\/\S+$/.test(value) || !URL.canParse(value)) return false;
+  if (!/^https:\/\/[^\s\\]+$/i.test(value) || !URL.canParse(value))
+    return false;
   const parsed = new URL(value);
   return parsed.protocol === 'https:' && !parsed.username && !parsed.password;
 }, 'Informe um link HTTPS sem credenciais.');
@@ -18,6 +19,80 @@ const feature = z.enum([
   'relatorios',
   'agente-k',
 ]);
+const image = z
+  .object({
+    url: text.regex(/^\/media\/[a-f0-9]{64}\.(png|jpg|webp)$/),
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    alt: z.string(),
+    decorative: z.boolean(),
+    caption: text.optional(),
+    credit: text.optional(),
+    sourceName: text.regex(/^[^\\/\p{Cc}]+$/u).optional(),
+  })
+  .strict()
+  .refine(
+    (value) =>
+      value.decorative ? value.alt === '' : value.alt.trim().length > 0,
+    'Imagem decorativa usa alt vazio; imagem informativa exige descrição.',
+  );
+
+const block = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('paragraph'), text }),
+  z.strictObject({ type: z.literal('heading'), text }),
+  z.strictObject({
+    type: z.literal('callout'),
+    tone: z.enum(['info', 'tip', 'warning']),
+    title: text,
+    text,
+  }),
+  z
+    .strictObject({
+      type: z.literal('table'),
+      caption: text.optional(),
+      headers: z.array(text).min(1).max(16),
+      rows: z.array(z.array(text).min(1).max(16)).min(1).max(100),
+    })
+    .superRefine((table, ctx) => {
+      table.rows.forEach((row, index) => {
+        if (row.length !== table.headers.length)
+          ctx.addIssue({
+            code: 'custom',
+            path: ['rows', index],
+            message:
+              'Use uma célula por coluna do cabeçalho (' +
+              table.headers.length +
+              ').',
+          });
+      });
+    }),
+  z.strictObject({
+    type: z.literal('list'),
+    items: z.array(text).min(1),
+    ordered: z.boolean().optional(),
+  }),
+  z.strictObject({
+    type: z.literal('quote'),
+    text,
+    author: text,
+    source: source.optional(),
+  }),
+  z.strictObject({
+    type: z.literal('dialogue'),
+    lines: z.array(z.tuple([text, text])).min(1),
+  }),
+  z.strictObject({
+    type: z.literal('faq'),
+    items: z
+      .array(z.strictObject({ question: text, answer: text }))
+      .min(1)
+      .max(20),
+  }),
+  z.strictObject({ type: z.literal('cta'), label: text, url }),
+  z.strictObject({ type: z.literal('image'), image }),
+]);
+export type EditorialBlock = z.infer<typeof block>;
+const blocks = z.array(block).min(1).max(60).optional();
 const pontok = z
   .object({
     slug,
@@ -36,7 +111,9 @@ const pontok = z
     intro: text,
     sections: z
       .array(
-        z.object({ title: text, paragraphs: z.array(text).min(1) }).strict(),
+        z
+          .object({ title: text, paragraphs: z.array(text).min(1), blocks })
+          .strict(),
       )
       .min(1),
     example: text,
@@ -91,6 +168,7 @@ const biddinghand = z
           .object({
             title: text,
             paragraphs: z.array(text).min(1).optional(),
+            blocks,
             source: source.optional(),
             dialogue: z
               .array(z.tuple([text, text]))
@@ -111,7 +189,12 @@ const biddinghand = z
           .refine(
             (s) =>
               Boolean(
-                s.paragraphs || s.dialogue || s.example || s.items || s.table,
+                s.paragraphs ||
+                s.dialogue ||
+                s.example ||
+                s.items ||
+                s.table ||
+                s.blocks,
               ),
             'Inclua conteúdo na seção.',
           ),
@@ -119,23 +202,6 @@ const biddinghand = z
       .min(1),
   })
   .strict();
-const image = z
-  .object({
-    url: text.regex(/^\/media\/[a-f0-9]{64}\.(png|jpg|webp)$/),
-    width: z.number().int().positive(),
-    height: z.number().int().positive(),
-    alt: z.string(),
-    decorative: z.boolean(),
-    caption: text.optional(),
-    credit: text.optional(),
-    sourceName: text.regex(/^[^\\/\p{Cc}]+$/u).optional(),
-  })
-  .strict()
-  .refine(
-    (value) =>
-      value.decorative ? value.alt === '' : value.alt.trim().length > 0,
-    'Imagem decorativa usa alt vazio; imagem informativa exige descrição.',
-  );
 const media = z
   .object({
     cover: image,

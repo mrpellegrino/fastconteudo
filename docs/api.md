@@ -115,11 +115,26 @@ Use o token MCP do site ou uma sessão do painel, ambos com Bearer. Para enviar 
 | --- | --- | --- |
 | GET | `/admin/posts?site=pontok` | Lista também os rascunhos |
 | GET | `/admin/posts/{site}/{slug}` | Lê o documento para revisão |
+| GET | `/admin/posts/{site}/schema/{format}` | Devolve `format` e o JSON Schema do corpo editorial |
+| POST | `/admin/posts/{site}/{slug}/validate` | Valida a proposta sem gravar |
+| POST | `/admin/posts/{site}/{slug}/preview` | Valida e acrescenta a prévia textual sem gravar |
+| POST | `/admin/posts/{site}/{slug}/revision?expectedVersion={updatedAt}` | Substitui o documento estruturado publicado sem tirá-lo do ar |
 | PUT | `/admin/posts/{site}/{slug}` | Cria ou substitui um rascunho Markdown |
 | PUT | `/admin/posts/{site}/{slug}/editorial` | Grava um documento estruturado completo |
 | POST | `/admin/posts/{site}/{slug}/publish` | Publica a versão gravada |
 | POST | `/admin/posts/{site}/{slug}/unpublish` | Volta a rascunho |
 | POST | `/admin/media?site=pontok` | Recebe `{"base64":"..."}` e devolve `url`, `width` e `height` |
+
+### Validar e revisar sem interromper a publicação
+
+As rotas de esquema, validação, prévia e revisão atendem `pontok-v1`, `pontok-radar-v1` e `biddinghand-v1`, conforme o site. Envie a `validate`, `preview`, `editorial` e `revision` o mesmo corpo JSON com `format`, `document`, `media` e, se necessário, `sourceOrder`. A capa é obrigatória nos artigos. Os [blocos opcionais](editorial/contrato.md#blocos-dos-artigos) ficam dentro das seções. `site` e `slug` identificam a rota. Preserve `document.slug` nos artigos.
+
+Em HTTP 200, `validate` retorna `valid`, `currentStatus`, `expectedVersion` e `warnings`, além de site, slug e formato. A prévia acrescenta `preview` com título, resumo, mídia se presente, estrutura das seções e texto. Nenhuma das consultas salva o post ou confirma os fatos. Imagens devem ter sido enviadas antes. Erros de estrutura retornam HTTP 400 com os caminhos em `issues`.
+
+- Para criar um rascunho estruturado, use `PUT .../editorial?expectedVersion=new`. Para editar, passe o `updatedAt` lido no GET original.
+- Para publicar ou retirar, passe o `updatedAt` conferido em `?expectedVersion=` nas rotas `publish` ou `unpublish`. Nessas três rotas o parâmetro é opcional para compatibilidade. O PUT Markdown não o utiliza.
+- Para corrigir diretamente um post estruturado já publicado, use por exemplo `POST /admin/posts/pontok/minha-materia/revision?expectedVersion=2026-05-05T14:32:08.123Z`. Substitua a data ilustrativa pelo `updatedAt` original em UTC com milissegundos. A versão é obrigatória. A resposta HTTP 200 traz o resumo com novo `updatedAt`, mantendo `publishedAt` e o estado publicado.
+- Em HTTP 409, releia o documento, compare as versões e revise a proposta antes de repetir. Copiar a versão mais recente sem conferir o texto pode apagar o trabalho de outra pessoa.
 
 ### Exemplo de rascunho
 
@@ -152,7 +167,7 @@ A imagem pode ser acessada por qualquer pessoa que tenha a URL, mesmo se o post 
 | 401 | Credenciais, uso de Basic ou Bearer, site de destino, validade da sessão e eventual renovação |
 | 403 | Permissão para a operação e origem da chamada |
 | 404 | Caminho, site, slug ou post ainda em rascunho na consulta do blog |
-| 409 | ID de site já cadastrado, primeiro par já emitido ou slug associado a outro formato |
+| 409 | Versão desatualizada, revisão sem post publicado ou sem versão, slug associado a outro formato, site duplicado ou par já emitido |
 | 429 | Por IP e por minuto, até 120 chamadas administrativas, 10 falhas de login e 120 falhas de autenticação na leitura. Um proxy pode compartilhar a cota entre clientes |
 
 ## Configuração

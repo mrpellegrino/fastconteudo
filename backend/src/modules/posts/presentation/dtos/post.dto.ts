@@ -18,6 +18,17 @@ import {
 export class PostKeyDto extends SiteIdDto {
   @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/) @MaxLength(160) slug!: string;
 }
+export class EditorialFormatDto extends SiteIdDto {
+  @IsIn(['pontok-v1', 'pontok-radar-v1', 'biddinghand-v1'])
+  format!: Editorial['format'];
+}
+export class VersionDto {
+  @IsOptional()
+  @Matches(
+    /^(?:new|[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z)$/,
+  )
+  expectedVersion?: string;
+}
 export class SavePostDto {
   @IsString() @MinLength(1) @MaxLength(200) title!: string;
   @IsString() @MaxLength(500) excerpt!: string;

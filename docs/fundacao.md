@@ -1,4 +1,4 @@
-# Fundação — contrato v3
+# Fundação — contrato v4
 
 O projeto usa Nest CLI 11, React com TypeScript, Vite, Node 24 e npm com
 lockfiles separados. O backend NestJS organiza as funcionalidades nos módulos
@@ -25,8 +25,19 @@ Secret para consultar os publicados. O token MCP de cada site dá acesso
 editorial independente. Veja a [decisão sobre credenciais](decisions/002-acesso-por-site.md)
 e a [referência da API](api.md).
 
-O par site e slug identifica cada documento. PUT idempotente substitui o
-conteúdo e salva um rascunho. POST publish/unpublish altera a visibilidade.
+O agente usa as [15 ferramentas MCP](../README.md#as-15-ferramentas-do-cms).
+A API gera o JSON Schema pelo mesmo esquema Zod aplicado à gravação.
+O adaptador combina esse contrato com instruções e exemplos de dez tipos de
+bloco. O painel orienta o operador e mostra a prévia de documentos salvos.
+O MCP oferece prévia textual e validação de propostas sem gravá-las.
+
+O par site e slug identifica cada documento. PUT substitui o conteúdo e
+salva um rascunho. POST publish/unpublish altera a visibilidade. POST revision
+substitui um documento estruturado publicado, preservando a data inicial da
+publicação e o estado. A comparação de `expectedVersion` dentro da fila de
+gravação rejeita conflitos com HTTP 409. A versão é obrigatória para a
+revisão direta e opcional nas operações editoriais anteriores.
+
 O [contrato editorial](editorial/contrato.md) descreve Markdown e os três
 formatos nativos. A API aceita imagens PNG, JPEG ou WebP de até 5 MiB.
 
@@ -40,5 +51,7 @@ devolvem erro e restauram o estado em memória. Consulte as
 A revisão independente segue as mesmas regras da implementação. Confira build,
 lint, login e encerramento da sessão, autorização e isolamento por site,
 renovação independente dos acessos, migração, rascunho e publicação, paginação,
-validação, escrita concorrente e reinício. Exercite o MCP pelo SDK oficial e o
+validação, escrita concorrente e reinício. Confirme que uma IA consegue descobrir
+blocos pelo MCP, detectar uma tabela inválida, revisar uma prévia sem gravar, publicar e
+corrigir sem derrubar a página. Verifique também a recusa de versões desatualizadas. Exercite o MCP pelo SDK oficial e o
 painel com a API ativa. O [registro da tarefa](tarefa.md) reúne as evidências.

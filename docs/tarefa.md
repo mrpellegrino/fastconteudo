@@ -73,3 +73,19 @@ Build, lint, integração HTTP e MCP passaram. O ensaio Chrome cobriu cadastro,
 cópia das três variáveis, publicação, revogação, login e saída. O teste de
 migração manteve o acesso legado até o corte e conferiu o isolamento entre
 sites. A configuração Compose passou pela validação com o ambiente local.
+
+## CMS operado por agentes em 16/12/2026
+
+O adaptador MCP 0.2.0 fornece modelos, esquemas de blocos e orientação por
+formato. Validação e prévia consultam as mesmas regras da gravação e não
+alteram o acervo. As correções autorizadas por publish_revision exigem
+a versão publicada original. Cada consumidor integra os blocos ao tema.
+
+- O ensaio do SDK partiu das ferramentas de descoberta e montou dez blocos
+  em um artigo local. Incluiu tabela inválida, imagem divergente, CTA sem
+  HTTPS, slug reservado, conflito de versão e correção sem retirar do ar.
+- A integração HTTP testou permissões cruzadas e duas correções simultâneas
+  sobre a mesma versão. Apenas uma das escritas foi aceita.
+- Builds, lint e testes de painel passaram. A prévia a 320 px preservou
+  100 documentos e 92 imagens. Os blogs foram ensaiados com blocos a
+  320, 390 e 1280 px. Nenhum post de ensaio foi publicado nos blogs reais.

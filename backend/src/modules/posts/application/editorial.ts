@@ -1,3 +1,4 @@
+import { blockText, blockWords, tableText } from './block-text';
 import type { Editorial } from '../presentation/dtos/editorial.dto';
 import type { Post, PostSummary } from '../presentation/dtos/post.dto';
 
@@ -16,6 +17,7 @@ function readingMinutes(post: Guide): number {
       s.example,
       ...(s.dialogue ?? []).flat(),
       ...(s.table ?? []).flat(),
+      ...(s.blocks ?? []).flatMap(blockWords),
     ]),
   ];
   return Math.ceil(words.join(' ').trim().split(/\s+/).length / 200);
@@ -97,7 +99,11 @@ export function articleText(editorial: Editorial): string {
     const guide = p.scope === 'Produto';
     return [
       p.intro,
-      ...p.sections.flatMap((s) => ['## ' + s.title, ...s.paragraphs]),
+      ...p.sections.flatMap((s) => [
+        '## ' + s.title,
+        ...s.paragraphs,
+        ...(s.blocks ?? []).flatMap(blockText),
+      ]),
       '## Um exemplo na prática',
       p.example,
       '## O que conferir no RH',
@@ -128,24 +134,12 @@ function sectionText(s: Guide['sections'][number]): string[] {
   const parts = ['## ' + s.title, ...(s.paragraphs ?? [])];
   if (s.source) parts.push(`[${s.source.label}](${s.source.url})`);
   if (s.items) parts.push(s.items.map((item) => '- ' + item).join('\n'));
-  if (s.table) {
-    const [head, ...rows] = s.table;
-    parts.push(
-      [head, head.map(() => '---'), ...rows]
-        .map(
-          (row) =>
-            '| ' +
-            row.map((cell) => cell.replaceAll('|', '\\|')).join(' | ') +
-            ' |',
-        )
-        .join('\n'),
-    );
-  }
+  if (s.table) parts.push(tableText(s.table));
   if (s.dialogue)
     parts.push(
       '**Exemplo de conversa**',
       ...s.dialogue.map(([who, speech]) => `**${who}** ${speech}`),
     );
   if (s.example) parts.push('**Exemplo de mensagem**', '> ' + s.example);
-  return parts;
+  return [...parts, ...(s.blocks ?? []).flatMap(blockText)];
 }

@@ -1,10 +1,10 @@
 # FastConteúdo
 
-Publique em mais de um blog sem fazer deploy a cada artigo. Cadastre os sites no **painel web** e envie textos e imagens pelo painel ou pelo **MCP do Codex**. O servidor de cada blog consulta a API com seu Client ID e Client Secret na hora de montar a página e mantém seu próprio layout.
+O FastConteúdo é um CMS para agentes de IA. Você escolhe o site, a pauta e o que a IA pode publicar. Pelo **MCP**, o agente descobre os formatos, monta o artigo e confere a prévia. O servidor de cada blog consulta a API na hora da visita e mantém seu próprio layout, sem deploy a cada artigo.
 
 **[Como usar o FastConteúdo · Guia passo a passo com imagens](docs/como-usar.md)**
 
-Comece pelo [cadastro de sites e emissão de chaves](docs/como-usar.md#cadastrar-um-site-e-gerenciar-chaves). Faça o primeiro teste com o [painel](docs/como-usar.md#usar-o-painel) e veja o artigo no [blog de demonstração](docs/como-usar.md#rodar-o-blog-de-demonstração). Depois, experimente os [quatro exemplos de conteúdo](docs/como-usar.md#escolher-o-formato-e-enviar-a-capa) e configure uma [rotina diária no Codex](docs/como-usar.md#preparar-a-rotina-diária).
+Comece pelo [cadastro de sites e emissão de chaves](docs/como-usar.md#cadastrar-um-site-e-gerenciar-chaves). Configure o [MCP](#mcp-no-codex), [copie as instruções para o agente](docs/como-usar.md#orientar-a-ia-pelo-painel) e teste com uma pauta antes de configurar uma [rotina diária no Codex](docs/como-usar.md#preparar-a-rotina-diária). Para experimentar localmente, use o [painel](docs/como-usar.md#usar-o-painel), o [blog de demonstração](docs/como-usar.md#rodar-o-blog-de-demonstração) e os [quatro exemplos](docs/como-usar.md#escolher-o-formato-e-enviar-a-capa).
 
 [Primeiro post](#primeiro-post) · [Dependências](#dependências) · [MCP no Codex](#mcp-no-codex) · [Referência da API](docs/api.md) · [Deploy com Dokploy](docs/dokploy.md) · [Uso do projeto](#uso-do-projeto)
 
@@ -14,7 +14,7 @@ Comece pelo [cadastro de sites e emissão de chaves](docs/como-usar.md#cadastrar
 
 1. Entre no **painel** com usuário e senha. Em **Gerenciar sites**, cadastre o blog.
 2. Clique em **Copiar .env do site**. O FastConteúdo gera um **Client ID** e um **Client Secret** exclusivos para o servidor desse blog.
-3. Publique pelo painel ou guarde o **Token MCP** na máquina do Codex para enviar imagens, salvar rascunhos e publicar por lá.
+3. Guarde o **Token MCP** no ambiente do agente. Em **Gerenciar sites → Como orientar a IA pelo MCP**, clique em **Copiar instruções para a IA** e envie o texto junto com a pauta. A cópia inclui o identificador do site e preserva os segredos.
 4. O servidor do blog consulta `GET /api/v1/posts` durante a visita. O FastConteúdo identifica o site pelo par recebido e devolve apenas as publicações dele.
 
 O GitHub e o Dokploy atualizam o software. A publicação de artigos funciona pela API.
@@ -81,6 +81,8 @@ Se já estiver rodando o backend local, pare-o antes de usar o Compose na mesma 
 
 ### 2. Publique um exemplo
 
+Este teste usa Markdown no blog de demonstração. Para artigos nos temas reais do PontoK e da BiddingHand, use o [formato estruturado indicado pelo MCP](docs/editorial/contrato.md#campos-de-document).
+
 1. Abra o [painel local](http://localhost:3411). Entre com `ADMIN_USERNAME` e `ADMIN_PASSWORD` de `backend/.env`. No Compose, use a porta e o arquivo da seção anterior.
 2. Em **Gerenciar sites**, selecione **PontoK**. Na primeira configuração, escolha **Emitir ambos** e confirme. Se já houver credenciais ativas, use os valores guardados para preservar as integrações em uso.
 3. Use **Copiar .env do site** e cole as três linhas em `.env.blog` na raiz do projeto. O Git ignora esse arquivo. Guarde o **Token MCP** separadamente em um gerenciador de segredos. Os segredos só aparecem na emissão.
@@ -95,7 +97,7 @@ node --env-file=.env.blog docs/exemplos/blog.mjs
 Abra [o blog local](http://127.0.0.1:3412/). Retire o post do ar e recarregue a página para conferir a mudança. O [código do exemplo](docs/exemplos/blog.mjs) consulta a API no servidor e envia o HTML ao navegador sem expor as credenciais.
 
 > [!NOTE]
-> Salvar uma edição de um post publicado o retira do ar até a próxima publicação. A gravação substitui o documento inteiro. As imagens ficam públicas a partir do envio, inclusive em rascunhos.
+> Salvar como rascunho substitui a íntegra e retira um post publicado do ar. Para corrigir um artigo estruturado publicado sem interrupção, use `publish_revision` com autorização e a versão original. As imagens ficam públicas a partir do envio, inclusive em rascunhos.
 
 ## Dependências
 
@@ -140,17 +142,23 @@ args = ["--env-file=C:/projetos/fastconteudo/mcp/.env", "C:/projetos/fastconteud
 
 Para produção, troque o arquivo de ambiente acima por `mcp/.env.production`. O MCP aceita a raiz do domínio ou o prefixo `/fastconteudo/`. Use a URL final, sem redirecionamentos. HTTP só funciona no próprio computador.
 
-| Tarefa | Ferramenta |
+### As 15 ferramentas do CMS
+
+| Tarefa | Ferramentas |
 | --- | --- |
-| Listar e conferir posts, inclusive rascunhos | `list_posts`, `get_post` |
-| Enviar uma imagem de `mcp/uploads/` | `upload_image` |
-| Salvar Markdown | `save_post` |
-| Salvar um artigo estruturado ou nota do Radar | `save_editorial_post` |
-| Publicar ou retirar do ar | `publish_post`, `unpublish_post` |
+| Conhecer o site e as orientações editoriais | `get_site_config`, `get_editorial_guidelines` |
+| Obter modelo, tipos de bloco e exemplos válidos | `get_post_template`, `get_available_blocks`, `get_block_schema` |
+| Conferir o acervo, inclusive rascunhos | `list_posts`, `get_post` |
+| Enviar mídia pública | `upload_image` |
+| Validar e revisar uma prévia textual sem gravar | `validate_post`, `preview_post` |
+| Salvar um rascunho estruturado ou Markdown | `save_editorial_post`, `save_post` |
+| Publicar, corrigir no ar ou voltar a rascunho | `publish_post`, `publish_revision`, `unpublish_post` |
 
-Experimente em uma sessão do Codex com o MCP habilitado.
+Os artigos aceitam [dez tipos de bloco](docs/editorial/contrato.md#blocos-dos-artigos). Para experimentar sem gravar nem fazer upload, envie este pedido ao agente com o MCP do PontoK.
 
-> Use o FastConteúdo para consultar com get_post o site pontok e o slug teste-do-mcp. Se retornar 404, crie um rascunho Markdown com um parágrafo sobre atendimento, salve, releia com get_post e me mostre o resumo. Preserve qualquer registro existente. Aguarde minha revisão antes de publicar.
+> Consulte get_site_config e get_editorial_guidelines. Obtenha um modelo pontok-v1 e os exemplos de callout e table. Monte uma seção sobre troca de turno com um destaque e uma tabela. Mostre os blocos e o que falta para a validação. Não envie imagens, não salve e não publique.
+
+O agente recebe o esquema da API e exemplos pelo próprio MCP. O [passo a passo](docs/como-usar.md#orientar-a-ia-pelo-painel) mostra como validar o artigo completo e evitar que uma alteração concorrente seja sobrescrita.
 
 Para uma rotina diária, agende a tarefa no cliente. Informe o canal, as fontes a conferir e quando ele pode publicar. O servidor só publica mediante uma chamada explícita.
 
@@ -190,7 +198,7 @@ if (data.length) {
 Em produção, use uma base HTTPS de confiança, como `https://conteudo.exemplo.com/` ou `https://www.exemplo.com/fastconteudo/`. O trecho preserva o prefixo ao resolver a capa. Mantenha as credenciais no servidor, fora de URLs, de variáveis `VITE_*` ou `NEXT_PUBLIC_*` e do JavaScript enviado ao navegador.
 
 - **Site estático** — uma integração inicial precisa levar a busca dos posts para o momento da visita. Atualize também as rotas, os metadados e o sitemap. Uma busca feita só durante o build continua exigindo deploy a cada mudança.
-- **Formatos próprios** — os modelos `pontok-v1`, `pontok-radar-v1` e `biddinghand-v1` preservam os campos dos blogs originais. Renderize `editorial.document` para manter fontes, tabelas, legendas e chamadas. Consulte o [contrato editorial](docs/editorial/contrato.md) e a [análise de 92 artigos e 8 notas](docs/editorial/analise.md).
+- **Formatos próprios** — os modelos `pontok-v1`, `pontok-radar-v1` e `biddinghand-v1` preservam os campos dos blogs originais. Renderize `editorial.document` e os blocos opcionais de cada seção na ordem recebida para manter fontes, tabelas, legendas e chamadas. Consulte o [contrato editorial](docs/editorial/contrato.md) e a [análise de 92 artigos e 8 notas](docs/editorial/analise.md).
 - **Gestão de acesso** — o painel permite editar nomes e gerenciar o par do blog e o token MCP separadamente. Consulte o [guia de gestão](docs/como-usar.md#cadastrar-um-site-e-gerenciar-chaves) e o [contrato da API de sites](docs/api.md#cadastro-de-sites).
 
 ## Operação e testes

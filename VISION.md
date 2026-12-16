@@ -4,11 +4,17 @@ O projeto nasceu para publicar nos blogs PontoK e BiddingHand sem gravar
 os posts no código dos sites. Cada pessoa pode hospedar a própria instância,
 com chaves, volume e rotinas editoriais independentes.
 
-O Codex envia imagens e o documento editorial completo via MCP, salva o rascunho e
-publica quando autorizado pela tarefa. O servidor de cada blog usa seu Client ID e Client Secret para
-consultar os posts publicados durante a requisição. O painel permite cadastrar sites,
-gerenciar credenciais, revisar, publicar e retirar posts. Os documentos
-estruturados são editados via MCP. O painel também edita textos simples em Markdown.
+A IA opera o CMS pelo MCP. A pessoa responsável cadastra sites, define a pauta,
+as fontes e as permissões de publicação. O painel oferece instruções para
+a IA, gestão de credenciais, prévia dos documentos e edição simples em Markdown.
+
+Sem consultar o código dos blogs, o agente descobre os formatos e exemplos de
+blocos. Ele consulta o acervo, prepara imagens e texto, valida o artigo e revisa
+uma prévia textual antes de gravar. Uma correção autorizada de um documento
+estruturado publicado pode entrar no ar sem passar por rascunho. A aplicação
+confere a versão lida para evitar sobrescrever uma edição posterior.
+O servidor de cada blog usa seu Client ID e Client Secret para consultar os posts
+publicados durante a requisição.
 
 Sucesso: publicar um post sem modificar nem reconstruir o código dos sites.
 Compromissos: leitura autenticada apenas de publicados, separação por site, slugs estáveis,
