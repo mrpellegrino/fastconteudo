@@ -1,0 +1,30 @@
+# Revisão independente — fundação local
+
+Data: 16/12/2026. Revisor: execução separada ldr_revisao, somente leitura.
+Candidato: árvore Git `13d3947a817b2657bc4130afd6ae3036459f71e4`, sem commit.
+Contrato e regras: docs/fundacao.md v1, com exceções da decisão 001.
+
+Parecer: **favorável à fundação local; nenhum achado bloqueante permanece**.
+Conferidos autorização, validação, isolamento por site, persistência, contratos,
+frontend, MCP, configuração e documentação. Dois achados corrigidos e conferidos:
+
+1. Imagens entre domínios: CORP cross-origin em /media.
+2. Integridade: temporário com flush, rename atômico e recuperação em reenvio.
+
+Evidências recebidas da coordenação, compatíveis com os testes inspecionados:
+build/lint de ambas as aplicações; integração HTTP com concorrência e reinício;
+MCP com SDK oficial, incluindo mídia válida/inválida; jornada Chrome sem pageerror
+ou overflow em 1280/390/320px. Revisor conferiu diff staged limpo e ausência de
+segredos/dados no índice. Não executou novamente os testes.
+
+Não medido: Docker, implantação, consumo pelos blogs, memória em produção,
+restauração de backup. Alertas dev do backend registrados em docs/tarefa.md.
+O parecer cobre a entrega local; publicação não está autorizada por este registro.
+## Revisão editorial e de preparação da implantação
+
+Em 16/12/2026, o revisor independente ldr_revisao emitiu parecer favorável após
+conferir a migração v2, proteção contra sobrescrita entre formatos, ordenação,
+integridade de imagens e prévias. O complemento conferiu upload por nome de arquivo,
+esquema Bearer, preparação local, exclusões do Docker e teste de mesma origem.
+Sem bloqueios remanescentes. As execuções foram feitas pela coordenação e
+registradas em [tarefa.md](tarefa.md). A revisão do Dockerfile foi estática.

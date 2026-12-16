@@ -1,0 +1,64 @@
+.post-meta { flex-wrap: wrap; gap: 8px; }
+.card-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 16px;
+}
+.card-copy h3 { margin-top: 0; }
+.card-copy > div { min-width: 0; }
+.post-thumbnail {
+  width: 30%;
+  height: auto;
+  border-radius: 6px;
+  flex: none;
+}
+.editorial-preview {
+  min-width: 0;
+  align-self: start;
+  scroll-margin-top: 16px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.editorial-preview:focus-visible { outline: 2px solid #174d3c; }
+.editorial-preview .section-heading { flex-wrap: wrap; gap: 12px; }
+.editorial-preview h2 { font: 400 clamp(25px, 3vw, 34px)/1.18 Georgia, serif; }
+.editorial-preview h3 { line-height: 1.3; margin-top: 1.5em; }
+.editorial-preview p, .editorial-preview blockquote { white-space: pre-line; }
+.editorial-preview .deck { color: #42564c; font-size: 17px; }
+.editorial-preview .byline, .editorial-image figcaption {
+  color: #536357;
+  font-size: 13px;
+}
+.editorial-preview a { color: #16503b; text-underline-offset: 3px; }
+.editorial-preview li + li { margin-top: 6px; }
+.editorial-preview ul { padding-left: 1.25rem; }
+.editorial-preview figure { margin: 1.25rem 0; }
+.editorial-image img { width: 100%; height: auto; border-radius: 6px; display: block; }
+.editorial-image figcaption { margin-top: 8px; }
+.editorial-image small { display: block; font-size: inherit; }
+.editorial-preview aside, .editorial-preview .conversation {
+  border-radius: 8px;
+  background: #eef3e9;
+  padding: 16px;
+}
+.editorial-preview aside h3 { margin-top: 0; }
+.editorial-preview aside p:last-child, .editorial-preview .conversation p:last-child { margin-bottom: 0; }
+.conversation figcaption { color: #305445; font-weight: 600; }
+.editorial-preview blockquote { padding-left: 14px; border-left: 3px solid #b4cba9; margin: 12px 0; }
+.article-table { overflow-x: auto; }
+.article-table table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.article-table th, .article-table td {
+  min-width: 7rem;
+  text-align: left;
+  vertical-align: top;
+  padding: 10px;
+  border: 1px solid #d9dfd3;
+}
+.article-table thead { background: #f4f6ef; }
+.editorial-preview details { margin: 20px 0; }
+.editorial-preview summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 520px), (min-width: 801px) and (max-width: 1000px) {
+  .card-copy { flex-direction: column; }
+  .post-thumbnail { width: 100%; }
+}

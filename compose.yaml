@@ -1,0 +1,19 @@
+services:
+  fastconteudo:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3410:3410"
+    environment:
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?Configure ADMIN_TOKEN no .env da raiz}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3410}
+    volumes:
+      - content:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3410/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  content:

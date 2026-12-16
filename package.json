@@ -1,0 +1,17 @@
+{
+  "name": "fastconteudo",
+  "version": "1.0.0",
+  "description": "Centro editorial pessoal com API e MCP",
+  "private": true,
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
+    "test": "npm --prefix backend run test:integration && npm --prefix mcp test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}

@@ -1,0 +1,292 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { withPanel } from './panel-session.mjs';
+
+async function seedEditorial(page, base, token) {
+  async function send(path, method, body) {
+    const response = await fetch(base + '/admin/' + path, {
+      method,
+      headers: {
+        Authorization: 'Bearer ' + token,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+    const result = await response.json();
+    assert.ok(
+      response.ok,
+      `${path} devolveu ${response.status} · ${JSON.stringify(result)}`,
+    );
+    return result;
+  }
+
+  async function image(width, height, alt) {
+    const base64 = await page.evaluate(
+      ([w, h]) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const context = canvas.getContext('2d');
+        context.fillStyle = '#135438';
+        context.fillRect(0, 0, w, h);
+        return canvas.toDataURL('image/webp').split(',')[1];
+      },
+      [width, height],
+    );
+    const { url } = await send('media', 'POST', { base64 });
+    return { url, width, height, alt, decorative: !alt };
+  }
+
+  const cover = {
+    ...(await image(832, 468, 'Capa de teste')),
+    caption: 'Legenda da capa',
+    credit: 'Arquivo de teste',
+  };
+  const thumbnail = await image(416, 234, 'Miniatura de teste');
+  await send('posts/biddinghand/guia-teste/editorial', 'PUT', {
+    format: 'biddinghand-v1',
+    document: {
+      slug: 'guia-teste',
+      title: 'Como organizar pedidos?',
+      summary: 'Guia de teste',
+      introduction: 'Uma situação de compra.',
+      category: 'Atendimento',
+      topic: 'atendimento',
+      publishedAt: '2026-01-02',
+      sections: [
+        {
+          title: 'Qual é o prazo?',
+          paragraphs: ['Converse com o cliente.'],
+          items: ['Conferir o desenho.'],
+          table: [
+            ['Pedido', 'Detalhe', 'Data'],
+            ['Armário', 'Portas', 'Terça-feira'],
+          ],
+          dialogue: [
+            ['Cliente', 'Quando chega?'],
+            ['Vendedora', 'Na terça.'],
+          ],
+          example: 'Confirmo até amanhã.',
+          source: {
+            label: 'Fonte de teste',
+            url: 'https://example.org/artigo',
+          },
+        },
+      ],
+      help: {
+        obstacle: 'Dados dispersos.',
+        solution: 'Organizar as informações.',
+        goal: 'conferir meu processo',
+      },
+    },
+    media: { cover, thumbnail },
+  });
+  await send('posts/pontok/controle-teste/editorial', 'PUT', {
+    format: 'pontok-v1',
+    document: {
+      slug: 'controle-teste',
+      title: 'Como conferir um relatório?',
+      summary: 'Aprenda a consultar o relatório.',
+      kind: 'Guia',
+      scope: 'Produto',
+      place: 'PontoK',
+      category: 'Relatórios',
+      date: '2026-01-01',
+      published: '2026-01-02',
+      reviewed: '2026-01-03',
+      cover: 'relatorio',
+      seo: {
+        query: 'Como conferir o relatório?',
+        intent: 'aplicar',
+        feature: 'relatorios',
+        related: ['guia-um', 'guia-dois'],
+      },
+      intro: 'Compare os períodos.',
+      sections: [
+        { title: 'Qual mês escolher?', paragraphs: ['Use o mês anterior.'] },
+      ],
+      example: 'Relatório de janeiro.',
+      checklist: ['Conferir o total.'],
+      solution: 'Consulte os dados no PontoK.',
+      sources: [{ label: 'Suporte', url: 'https://pontok.app.br/suporte' }],
+    },
+    media: { cover: await image(1200, 800, '') },
+  });
+  await send('posts/pontok/radar-teste/editorial', 'PUT', {
+    format: 'pontok-radar-v1',
+    document: {
+      title: 'Um alerta do Radar',
+      summary: 'Resumo da entrevista.',
+      date: '2026-01-02',
+      feature: 'ponto',
+      outlet: 'Portal de teste',
+      author: 'Redação do portal',
+      url: 'https://example.org/radar',
+      quote: 'Trecho da entrevista',
+      speaker: 'Entrevistada',
+      solution: 'Confira os registros no PontoK.',
+    },
+  });
+  return { cover, thumbnail };
+}
+
+async function checkWidths(page) {
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+      `Sem overflow em ${width}px`,
+    );
+  }
+}
+
+async function checkEditorial(page, base, token) {
+  const { cover, thumbnail } = await seedEditorial(page, base, token);
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  const preview = page.getByRole('article', { name: 'Prévia editorial' });
+  const card = (title) => page.locator('.post-card').filter({ hasText: title });
+  async function open(title) {
+    await card(title).getByRole('button', { name: 'Ver prévia' }).click();
+    await preview.getByRole('heading', { name: title }).waitFor();
+    assert.equal(await button('Salvar rascunho').count(), 0);
+    assert.equal(await button('Aguarde…').count(), 0);
+  }
+
+  await button('BiddingHand').click();
+  const commercialCard = card('Como organizar pedidos?');
+  const thumb = commercialCard.getByRole('img', { name: thumbnail.alt });
+  await thumb.waitFor();
+  assert.equal(
+    await thumb.evaluate((image) => image.src),
+    base + thumbnail.url,
+  );
+  assert.equal(await commercialCard.locator('time').innerText(), '02/01/2026');
+  assert.match(await commercialCard.innerText(), /1 min de leitura/);
+  await button('BiddingHand').click();
+  assert.equal(
+    await commercialCard.count(),
+    1,
+    'Clicar na aba ativa preserva os cards',
+  );
+  await open('Como organizar pedidos?');
+  const illustration = preview.getByRole('img', { name: cover.alt });
+  assert.equal(
+    await illustration.evaluate((image) => image.src),
+    base + cover.url,
+  );
+  await illustration.evaluate((image) => image.decode());
+  assert.equal(
+    await illustration.evaluate((image) => image.naturalWidth),
+    cover.width,
+  );
+  assert.match(
+    await preview.innerText(),
+    /Legenda da capa[\s\S]*Arquivo de teste/,
+  );
+  await preview.getByText('Exemplo de conversa').waitFor();
+  await preview.getByText('Confirmo até amanhã.').waitFor();
+  assert.equal(
+    await preview.getByRole('cell', { name: 'Terça-feira' }).count(),
+    1,
+  );
+  assert.match(await preview.innerText(), /Vendedora\s+Na terça\./);
+  assert.match(await preview.innerText(), /quero conferir meu processo/);
+  assert.equal(
+    await preview
+      .getByRole('link', { name: 'Calcular perdas' })
+      .getAttribute('href'),
+    'https://biddinghand.com.br/#calculadora',
+  );
+  await checkWidths(page);
+  await button('Novo post').click();
+  await page.getByLabel('Slug', { exact: true }).waitFor();
+  assert.equal(await page.getByLabel('Slug', { exact: true }).inputValue(), '');
+  assert.ok(await button('Salvar rascunho').isEnabled());
+
+  await button('PontoK').click();
+  await open('Como conferir um relatório?');
+  assert.equal(await preview.locator('img').first().getAttribute('alt'), '');
+  assert.match(
+    await preview.innerText(),
+    /02\/01\/2026 · Revisado em 03\/01\/2026/,
+  );
+  assert.match(
+    await preview.innerText(),
+    /Qual mês escolher\?[\s\S]*Relatório de janeiro\.[\s\S]*Conferir o total\./,
+  );
+  assert.equal(
+    await preview.getByRole('link', { name: 'Suporte' }).getAttribute('href'),
+    'https://pontok.app.br/suporte',
+  );
+  assert.equal(
+    await preview
+      .getByRole('link', { name: 'Relatórios de ponto no PontoK' })
+      .count(),
+    1,
+  );
+  await open('Um alerta do Radar');
+  assert.match(
+    await preview.innerText(),
+    /Trecho da entrevista[\s\S]*Entrevistada/,
+  );
+  assert.equal(
+    await preview
+      .getByRole('link', { name: 'Ler original · Redação do portal' })
+      .getAttribute('href'),
+    'https://example.org/radar',
+  );
+  assert.equal(
+    await preview.locator('img').count(),
+    0,
+    'Radar sem imagem não herda capa da matéria anterior',
+  );
+  await button('Novo post').click();
+}
+
+test('Painel: saúde, publicação, prévia de três formatos e responsividade', async () => {
+  await withPanel(async ({ page, base, token }) => {
+    await page
+      .getByRole('heading', { name: 'O próximo post começa aqui' })
+      .waitFor();
+    await page.getByLabel('Slug', { exact: true }).fill('teste-no-painel');
+    await page.getByLabel('Título', { exact: true }).fill('Criado no painel');
+    await page.getByLabel('Resumo', { exact: true }).fill('Resumo de teste');
+    await page
+      .getByLabel('Conteúdo', { exact: true })
+      .fill('## Artigo de teste\nConteúdo persistido.');
+    await page
+      .getByRole('button', { name: 'Salvar rascunho', exact: true })
+      .click();
+    await page
+      .getByText('Rascunho salvo. Publique quando estiver pronto.', {
+        exact: true,
+      })
+      .waitFor();
+    assert.equal(
+      (await fetch(`${base}/api/v1/posts/pontok/teste-no-painel`)).status,
+      404,
+    );
+    await page.getByRole('button', { name: 'Publicar', exact: true }).click();
+    await page
+      .getByText('Post publicado e disponível na API.', { exact: true })
+      .waitFor();
+    assert.equal(
+      (await fetch(`${base}/api/v1/posts/pontok/teste-no-painel`)).status,
+      200,
+    );
+    await page
+      .getByRole('button', { name: 'Retirar do ar', exact: true })
+      .click();
+    await page
+      .getByText('Post retirado da API pública.', { exact: true })
+      .waitFor();
+    assert.equal(
+      (await fetch(`${base}/api/v1/posts/pontok/teste-no-painel`)).status,
+      404,
+    );
+    await checkWidths(page);
+    await checkEditorial(page, base, token);
+  });
+});
