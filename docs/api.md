@@ -1,6 +1,8 @@
 # API do FastConteúdo
 
-[Início](../README.md) · [Formatos editoriais](editorial/contrato.md) · [Hospedagem](dokploy.md)
+[Início](../README.md) · [Como usar](como-usar.md) · [Formatos editoriais](editorial/contrato.md) · [Hospedagem](dokploy.md)
+
+Para testar a leitura sem criar uma interface, rode o [blog de demonstração](como-usar.md#rodar-o-blog-de-demonstração). Para gravar, veja [como converter os exemplos MCP em requisições HTTP](como-usar.md#usar-os-mesmos-exemplos-pela-api).
 
 Use as rotas abaixo a partir da URL da sua instalação. No desenvolvimento, a base é `http://127.0.0.1:3410/`. Se o proxy usa o prefixo `/fastconteudo/`, mantenha-o antes de todas as rotas, inclusive `media/`.
 

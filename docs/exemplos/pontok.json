@@ -1,0 +1,67 @@
+{
+  "site": "pontok",
+  "slug": "exemplo-conferir-escala-oficina",
+  "format": "pontok-v1",
+  "sourceOrder": 0,
+  "document": {
+    "slug": "exemplo-conferir-escala-oficina",
+    "title": "Quem abre a oficina quando dois turnos mudam de horário?",
+    "summary": "Neste exemplo, a equipe antecipa a primeira entrega do dia. Veja como conferir se alguém estará na oficina para receber o material.",
+    "category": "Escalas",
+    "scope": "Produto",
+    "place": "Brasil",
+    "kind": "Guia",
+    "date": "2026-05-04",
+    "published": "2026-05-05",
+    "reviewed": "2026-05-06",
+    "cover": "exemplo-abertura-oficina",
+    "featured": false,
+    "position": 1,
+    "intro": "A entrega passou das 9h para as 8h de terça-feira. Antes de confirmar com o fornecedor, confira quem tem a chave e a que horas começa o turno dessa pessoa.",
+    "sections": [
+      {
+        "title": "O que mudou na terça-feira?",
+        "paragraphs": [
+          "Na escala anterior, a pessoa com a chave chegava às 8h. Depois da troca de turnos, a primeira entrada ficou para as 8h30. A entrega chegaria meia hora antes da abertura."
+        ]
+      },
+      {
+        "title": "Como confirmar a abertura?",
+        "paragraphs": [
+          "Compare a escala da terça com o horário combinado para a entrega. Se ninguém puder receber o material às 8h, negocie outro horário com o fornecedor."
+        ]
+      }
+    ],
+    "example": "A oficina combina a entrega para as 8h45. A pessoa que abre o portão às 8h30 tem 15 minutos para preparar a área de descarga.",
+    "checklist": [
+      "Confira a data da entrega na escala atual.",
+      "Identifique quem terá a chave nesse turno.",
+      "Registre o horário confirmado pelo fornecedor."
+    ],
+    "solution": "Consulte a escala da equipe no PontoK ao combinar o próximo recebimento.",
+    "sources": [
+      {
+        "label": "Escala fictícia da oficina para este exercício",
+        "url": "https://example.org/demonstracao/escala-oficina"
+      }
+    ],
+    "seo": {
+      "query": "Como conferir quem estará na abertura depois de uma troca de turnos?",
+      "intent": "aplicar",
+      "feature": "escalas",
+      "related": ["exemplo-revisar-turnos", "exemplo-organizar-recebimentos"]
+    }
+  },
+  "media": {
+    "cover": {
+      "url": "SUBSTITUA_PELA_URL_DO_UPLOAD",
+      "width": 1200,
+      "height": 800,
+      "decorative": false,
+      "alt": "Agenda de terça-feira com abertura da oficina às 8h30 e entrega de material às 8h45.",
+      "caption": "A equipe reservou 15 minutos entre abrir a oficina e receber a entrega.",
+      "credit": "Ilustração de demonstração",
+      "sourceName": "exemplo-abertura-oficina.webp"
+    }
+  }
+}

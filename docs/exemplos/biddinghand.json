@@ -1,0 +1,70 @@
+{
+  "site": "biddinghand",
+  "slug": "exemplo-confirmar-prova-impressao",
+  "format": "biddinghand-v1",
+  "sourceOrder": 0,
+  "document": {
+    "slug": "exemplo-confirmar-prova-impressao",
+    "title": "Como confirmar qual arte o cliente quer imprimir?",
+    "summary": "Uma gráfica recebe duas versões de um convite. Veja como identificar a diferença e pedir a aprovação do arquivo certo antes da tiragem.",
+    "category": "Aprovação de pedidos",
+    "topic": "atendimento",
+    "publishedAt": "2026-05-05",
+    "introduction": "Imagine que um cliente enviou dois convites com a mesma capa. No verso, o endereço da festa mudou. A atendente precisa descobrir qual arquivo vale para as 80 cópias do pedido.",
+    "sections": [
+      {
+        "title": "Mostre o que mudou entre as versões",
+        "paragraphs": [
+          "Abra os dois arquivos e compare o verso. Neste exercício, a diferença aparece na linha que indica o salão da festa."
+        ],
+        "source": {
+          "label": "Arquivos fictícios do pedido de demonstração",
+          "url": "https://example.org/demonstracao/provas-convite"
+        },
+        "table": [
+          ["Arquivo", "Local indicado", "Quantidade solicitada"],
+          ["convite-v1.pdf", "Salão Azul", "80 cópias"],
+          ["convite-v2.pdf", "Salão Verde", "80 cópias"]
+        ]
+      },
+      {
+        "title": "Peça a confirmação pelo nome do arquivo",
+        "dialogue": [
+          ["Atendente", "A festa será no Salão Azul ou no Salão Verde?"],
+          ["Cliente", "No Salão Verde."],
+          ["Atendente", "Posso imprimir as 80 cópias do convite-v2.pdf, que indica o Salão Verde?"]
+        ]
+      },
+      {
+        "title": "Registre a resposta no pedido",
+        "paragraphs": [
+          "Depois de receber a aprovação, deixe a informação junto do arquivo que a produção vai abrir."
+        ],
+        "items": [
+          "Anexe a versão aprovada ao pedido.",
+          "Registre quem confirmou a impressão e em qual data.",
+          "Identifique a versão anterior como substituída."
+        ],
+        "example": "Recebi sua aprovação do convite-v2.pdf. Vou encaminhar as 80 cópias com o Salão Verde no verso para a produção."
+      }
+    ],
+    "help": {
+      "obstacle": "Quando a aprovação fica em uma conversa e o arquivo em outra, a equipe do turno seguinte precisa reconstruir a decisão.",
+      "solution": "A equipe pode mapear com a BiddingHand onde registrar a aprovação e quem confere o arquivo antes da impressão.",
+      "goal": "organizar a aprovação dos arquivos antes de enviar os pedidos para a produção",
+      "memory": true
+    }
+  },
+  "media": {
+    "cover": {
+      "url": "SUBSTITUA_PELA_URL_DO_UPLOAD",
+      "width": 832,
+      "height": 468,
+      "decorative": false,
+      "alt": "Dois convites lado a lado. O primeiro indica Salão Azul e o segundo, Salão Verde.",
+      "caption": "O nome do salão distingue as duas versões do convite.",
+      "credit": "Ilustração de demonstração",
+      "sourceName": "exemplo-confirmar-prova-impressao.webp"
+    }
+  }
+}

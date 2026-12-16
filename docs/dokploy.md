@@ -62,8 +62,10 @@ trocas de versão. O `compose.yaml` é uma opção local com porta ligada ao loo
 4. Confira o **Auto Deploy** para a branch `main`. O [provedor GitHub do Dokploy](https://docs.dokploy.com/docs/core/auto-deploy)
    permite disparar o deploy em pushes para a branch configurada. O projeto usa essa
    integração direta. Para revisar as mudanças antes do deploy, trabalhe em outra branch.
-5. Configure a URL base HTTPS e o segredo no [adaptador MCP](../README.md#mcp-no-codex).
+5. Configure a URL base HTTPS e o segredo no [adaptador MCP](como-usar.md#conectar-o-codex-por-mcp).
    Os sites devem buscar os posts em tempo de execução. Os envios pelo MCP não fazem push.
+6. Abra o [blog de demonstração local](como-usar.md#rodar-o-blog-de-demonstração)
+   com a URL do servidor para conferir os publicados antes de conectar o site real.
 
 ## Backup e reversão
 

@@ -1,0 +1,16 @@
+{
+  "site": "pontok",
+  "slug": "radar-exemplo-passagem-de-turno",
+  "format": "pontok-radar-v1",
+  "sourceOrder": 0,
+  "document": {
+    "outlet": "Boletim fictício de demonstração",
+    "author": "Redação de exemplo",
+    "date": "2026-05-05",
+    "url": "https://example.org/demonstracao/passagem-de-turno",
+    "title": "Quem recebe as pendências na troca de turno?",
+    "summary": "Neste exercício fictício, uma equipe precisa repassar duas entregas pendentes ao próximo turno. A nota mostra como indicar o que falta, quem acompanha cada entrega e em que horário o fornecedor espera uma resposta.",
+    "feature": "escalas",
+    "solution": "Confira na escala do PontoK quem estará no próximo turno e combine com essa pessoa o repasse das pendências."
+  }
+}

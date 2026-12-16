@@ -1,5 +1,7 @@
 # Publicar pelo Codex e consumir nos blogs
 
+Experimente os exemplos de [Markdown](../exemplos/markdown.json), [PontoK](../exemplos/pontok.json), [Radar](../exemplos/radar.json) e [BiddingHand](../exemplos/biddinghand.json). Antes de enviar os dois artigos estruturados, [substitua os dados da capa pelo retorno do upload](../como-usar.md#imagens-e-legendas).
+
 ## Gravação por MCP
 
 Configure o adaptador conforme o [README](../../README.md). Use a mesma chave `site` + `slug` em todas as etapas. O slug aceita até 160 caracteres, com letras minúsculas ASCII e números em grupos separados por hífen. Para o Radar, atribua uma chave estável por URL de origem.

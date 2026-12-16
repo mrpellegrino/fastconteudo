@@ -2,6 +2,10 @@
 
 Publique em mais de um blog sem fazer deploy a cada artigo. O FastConteúdo recebe textos e imagens pelo **MCP do Codex** ou pelo **painel web**. Cada site consulta a API na hora de montar a página e mantém seu próprio layout.
 
+**[Como usar o FastConteúdo · Guia passo a passo com imagens](docs/como-usar.md)**
+
+Faça o primeiro teste com o [painel](docs/como-usar.md#usar-o-painel) e veja o artigo no [blog de demonstração](docs/como-usar.md#rodar-o-blog-de-demonstração). Depois, experimente os [quatro exemplos de conteúdo](docs/como-usar.md#escolher-o-formato-e-enviar-a-capa) e configure uma [rotina diária no Codex](docs/como-usar.md#preparar-a-rotina-diária).
+
 [Primeiro post](#primeiro-post) · [Dependências](#dependências) · [MCP no Codex](#mcp-no-codex) · [Referência da API](docs/api.md) · [Deploy com Dokploy](docs/dokploy.md) · [Uso do projeto](#uso-do-projeto)
 
 ## Como funciona
@@ -63,6 +67,14 @@ Se já estiver rodando o backend local, pare-o antes de usar o Compose na mesma 
 3. Abra [a URL pública do post](http://127.0.0.1:3410/api/v1/posts/pontok/primeiro-post). Enquanto ele é rascunho, a API responde `404`.
 4. Clique em **Publicar** e recarregue a mesma URL. Agora ela retorna o JSON completo. Confira também a [lista de publicados](http://127.0.0.1:3410/api/v1/posts?site=pontok).
 
+Para ver a publicação em uma página de exemplo, mantenha a API aberta e execute em outro terminal com Node.js 24.
+
+```sh
+node docs/exemplos/blog.mjs
+```
+
+Abra [o blog local](http://127.0.0.1:3412/). Retire o post do ar e recarregue a página para conferir a mudança. O [código do exemplo](docs/exemplos/blog.mjs) usa só a API pública.
+
 > [!NOTE]
 > Salvar uma edição de um post publicado o retira do ar até a próxima publicação. A gravação substitui o documento inteiro. As imagens ficam públicas a partir do envio, inclusive em rascunhos.
 
@@ -84,6 +96,8 @@ O backend funciona sem servidor de banco separado, Redis ou armazenamento de obj
 ## MCP no Codex
 
 O adaptador roda na máquina em que o Codex executa suas tarefas. Ele pode usar uma API local ou a sua instalação remota por HTTPS.
+
+O [guia de configuração do MCP](docs/como-usar.md#conectar-o-codex-por-mcp) inclui comandos para PowerShell, macOS e Linux e exemplos de instruções para criar, revisar e publicar um post.
 
 ```sh
 npm --prefix mcp ci
