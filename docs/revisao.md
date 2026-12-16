@@ -28,3 +28,9 @@ integridade de imagens e prévias. O complemento conferiu upload por nome de arq
 esquema Bearer, preparação local, exclusões do Docker e teste de mesma origem.
 Sem bloqueios remanescentes. As execuções foram feitas pela coordenação e
 registradas em [tarefa.md](tarefa.md). A revisão do Dockerfile foi estática.
+
+Na VPS LDR, o primeiro build Docker (`3746802`) iniciou com uma réplica saudável e
+o volume `fastconteudo-data` montado em `/data`. O revisor conferiu as alterações
+para o prefixo HTTPS e o carregamento do ambiente do volume. A integração HTTP, o
+cliente MCP e o teste de produção no Chrome passaram também com `/fastconteudo/`.
+O teste verificou que painel, chamadas autenticadas e imagens ficam sob esse caminho.

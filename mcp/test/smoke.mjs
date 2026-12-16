@@ -28,7 +28,7 @@ test('MCP SDK: listar ferramentas, salvar, ler, publicar e enviar imagem', async
     args: [resolve('src/server.mjs')],
     env: {
       ...process.env,
-      FASTCONTEUDO_URL: base,
+      FASTCONTEUDO_URL: base + '/fastconteudo/',
       FASTCONTEUDO_TOKEN: token,
       FASTCONTEUDO_IMAGE_DIR: directory,
     },

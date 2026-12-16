@@ -245,6 +245,32 @@ async function checkEditorial(page, base, token) {
   await button('Novo post').click();
 }
 
+async function checkMountedPanel(page, base, token) {
+  const mount = base + '/fastconteudo';
+  const requests = [];
+  page.on('request', (request) => requests.push(request.url()));
+  await page.goto(mount);
+  assert.equal(page.url(), mount + '/');
+  assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
+  assert.match(await page.locator('link[rel="icon"]').getAttribute('href'), /^data:image\//);
+  const outside = () => requests.filter(url => url !== mount && !url.startsWith(mount + '/'));
+  assert.deepEqual(outside(), [], 'O build precisa carregar os recursos dentro do prefixo');
+  await page.getByText('● Serviço disponível', { exact: true }).waitFor();
+  assert.equal(await page.locator('a.brand').evaluate(link => link.href), mount + '/');
+  await page.getByLabel('Chave de acesso').fill(token);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await page.getByRole('button', { name: 'BiddingHand' }).click();
+  const card = page.locator('.post-card').filter({ hasText: 'Como organizar pedidos?' });
+  await card.getByRole('img', { name: 'Miniatura de teste' }).evaluate(image => image.decode());
+  await card.getByRole('button', { name: 'Ver prévia' }).click();
+  await page.getByRole('img', { name: 'Capa de teste' }).evaluate(image => image.decode());
+  await card.getByRole('button', { name: 'Publicar', exact: true }).click();
+  await page.getByText('Post publicado e disponível na API.', { exact: true }).waitFor();
+  assert.ok(requests.some(url => url.startsWith(mount + '/admin/posts?')));
+  assert.ok(requests.some(url => url.startsWith(mount + '/media/')));
+  assert.deepEqual(outside(), [], 'Nenhuma chamada deve sair do caminho e origem do painel');
+}
+
 test('Painel: saúde, publicação, prévia de três formatos e responsividade', async () => {
   await withPanel(async ({ page, base, token }) => {
     await page
@@ -288,5 +314,8 @@ test('Painel: saúde, publicação, prévia de três formatos e responsividade',
     );
     await checkWidths(page);
     await checkEditorial(page, base, token);
+    if (process.env.FASTCONTEUDO_TEST_SAME_ORIGIN === '1') {
+      await checkMountedPanel(page, base, token);
+    }
   });
 });

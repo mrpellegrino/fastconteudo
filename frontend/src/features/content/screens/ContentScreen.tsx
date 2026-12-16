@@ -6,7 +6,7 @@ import type { Site } from '../utils/types'
 export function ContentScreen() {
   const model = useContent(), [key, setKey] = useState('')
   return <div className="shell">
-    <header><a className="brand" href="/"><span className="brand-icon">f</span>fastconteudo<span className="personal">PESSOAL</span></a><span className="health">● {model.health}</span></header>
+    <header><a className="brand" href="./"><span className="brand-icon">f</span>fastconteudo<span className="personal">PESSOAL</span></a><span className="health">● {model.health}</span></header>
     <main><div className="intro"><span className="eyebrow">SEU CENTRO EDITORIAL</span><h1>Uma boa ideia.<br /><span>Todos os seus canais.</span></h1><p>Organize, revise e publique. Seus sites recebem o conteúdo daqui.</p></div>
       {!model.token ? <form className="login" onSubmit={event => { event.preventDefault(); model.setToken(key); setKey('') }}><h2>Entre no seu espaço</h2><p className="muted">Use a chave administrativa configurada no serviço.</p><label>Chave de acesso<input type="password" autoComplete="off" required minLength={32} value={key} onChange={event => setKey(event.target.value)} /></label><button>Entrar</button></form> : <>
         <div className="toolbar"><div className="tabs" aria-label="Site">{(['pontok', 'biddinghand'] as Site[]).map(site => <button key={site} disabled={model.busy} className={model.site === site ? 'active' : 'quiet'} aria-pressed={model.site === site} onClick={() => model.changeSite(site)}>{site === 'pontok' ? 'PontoK' : 'BiddingHand'}</button>)}</div><button className="quiet" disabled={model.busy} onClick={model.logout}>Sair</button></div>

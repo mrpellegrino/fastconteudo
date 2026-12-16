@@ -24,9 +24,10 @@ if (
   target.password ||
   target.search ||
   target.hash ||
-  target.pathname !== '/'
+  !['/', '/fastconteudo', '/fastconteudo/'].includes(target.pathname)
 )
-  throw new Error('Informe somente a origem do serviço.');
+  throw new Error('Informe a origem do serviço ou seu caminho /fastconteudo/.');
+if (!target.pathname.endsWith('/')) target.pathname += '/';
 const server = new McpServer({ name: 'fastconteudo', version: '0.1.0' });
 const site = z.enum(['pontok', 'biddinghand']);
 const format = z.enum(['pontok-v1', 'biddinghand-v1', 'pontok-radar-v1']);
@@ -36,7 +37,7 @@ const slug = z
   .max(160);
 async function call(path, method = 'GET', body) {
   try {
-    const response = await fetch(new URL(path, target), {
+    const response = await fetch(new URL(path.slice(1), target), {
       method,
       redirect: 'error',
       signal: AbortSignal.timeout(30000),

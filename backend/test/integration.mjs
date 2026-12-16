@@ -72,6 +72,34 @@ test('API: autorização, isolamento, publicação, mídia, concorrência e pers
     const db = join(directory, 'posts.json');
     await writeFile(db, JSON.stringify({ schemaVersion: 1, posts: [legacy] }));
     await start();
+    const redirect = await fetch(base + '/fastconteudo', {
+      redirect: 'manual',
+    });
+    assert.equal(redirect.status, 308);
+    assert.equal(redirect.headers.get('location'), '/fastconteudo/');
+    assert.equal(
+      (await request('/fastconteudo/health', 'GET', undefined, false)).status,
+      200,
+    );
+    assert.equal(
+      (
+        await request(
+          '/fastconteudo/admin/posts?site=pontok',
+          'GET',
+          undefined,
+          false,
+        )
+      ).status,
+      401,
+    );
+    assert.equal(
+      (await request('/fastconteudo/admin/posts?site=pontok')).status,
+      200,
+    );
+    assert.equal(
+      (await request('/fastconteudo/api/v1/posts?site=invalido')).status,
+      400,
+    );
     assert.deepEqual(JSON.parse(await readFile(db, 'utf8')), {
       schemaVersion: 2,
       posts: [legacy],

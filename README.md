@@ -98,9 +98,12 @@ command = "node"
 args = ["--env-file=C:/caminho/fastconteudo/mcp/.env", "C:/caminho/fastconteudo/mcp/src/server.mjs"]
 ```
 
-Configure em mcp/.env FASTCONTEUDO_URL (origem HTTPS em produção) e
+Configure em mcp/.env FASTCONTEUDO_URL (URL base HTTPS em produção) e
 FASTCONTEUDO_TOKEN (mesma ADMIN_TOKEN do backend). HTTP só é aceito no loopback.
-Não foi alterada a configuração global do Codex nesta fundação.
+Para separar produção e desenvolvimento, use `mcp/.env.production` no argumento
+`--env-file` do cliente de produção. O arquivo fica fora do Git.
+O serviço atende na raiz e em `/fastconteudo/`. Inclua esse caminho na URL base
+quando a aplicação dividir o domínio com um site. O MCP não segue redirecionamentos.
 
 Nas tarefas dos blogs, confira pauta e fontes, envie a capa com `upload_image`,
 grave com `save_editorial_post`, confira com `get_post` e só execute `publish_post`
@@ -116,12 +119,13 @@ Para preservar SEO, meta tags, sitemap e URLs individuais também precisam refle
 a API em tempo de execução. A configuração desses consumidores ainda está pendente.
 
 ```js
-const origin = 'https://conteudo.seu-dominio.com';
-const response = await fetch(`${origin}/api/v1/posts?site=pontok&format=pontok-v1`);
+const base = 'https://biddinghand.com.br/fastconteudo/';
+const response = await fetch(new URL('api/v1/posts?site=pontok&format=pontok-v1', base));
 if (!response.ok) throw new Error('Conteúdo indisponível');
 const { data, meta } = await response.json();
 // Percorra meta.total usando page/pageSize para listar todos os posts.
-// Resolva caminhos /media/ com new URL(caminho, origin).
+// A mídia vem como /media/... e precisa manter o prefixo do serviço.
+const capas = data.map(p => p.coverImage && new URL(p.coverImage.slice(1), base).href);
 // No detalhe, passe post.editorial.document ao template do blog.
 ```
 

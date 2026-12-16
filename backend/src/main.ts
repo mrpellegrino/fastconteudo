@@ -10,6 +10,24 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bodyParser: false });
   app.use(helmet());
+  // Funciona na raiz de um domínio próprio ou sob a rota exclusiva do proxy.
+  const prefix = '/fastconteudo';
+  app.use(
+    (
+      req: express.Request,
+      res: express.Response,
+      next: express.NextFunction,
+    ) => {
+      if (req.path === prefix) {
+        res.redirect(308, prefix + '/');
+        return;
+      }
+      if (req.path.startsWith(prefix + '/')) {
+        req.url = req.url.slice(prefix.length);
+      }
+      next();
+    },
+  );
   app.use(
     '/media',
     helmet.crossOriginResourcePolicy({ policy: 'cross-origin' }),

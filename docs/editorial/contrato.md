@@ -24,8 +24,12 @@ O MCP usa `POST /admin/media` e `PUT /admin/posts/{site}/{slug}/editorial` com a
 
 ## Leitura pública e SSR
 
+Os caminhos abaixo são relativos à URL base do FastConteúdo. Na VPS ela é
+`https://biddinghand.com.br/fastconteudo/`. Para imagens e API, retire a barra
+inicial do caminho recebido antes de usar `new URL(caminhoRelativo, base)`.
+
 - Liste publicados com `GET /api/v1/posts?site=pontok&format=pontok-v1&page=1&pageSize=20`. Separe o Radar pelo formato. Percorra `data` até `meta.total`, com até 100 itens por página. A ordem usa data editorial decrescente, `position`, `sourceOrder` e slug. Envie `sourceOrder` como índice original a partir de zero para desempate. Se omitido na edição, o valor anterior permanece.
-- Busque `GET /api/v1/posts/{site}/{slug}` e passe `editorial.document` ao tema. Rascunhos e itens ausentes retornam 404. Resolva `editorial.media.cover.url` na origem do serviço. O Markdown em `content` é uma representação parcial.
+- Busque `GET /api/v1/posts/{site}/{slug}` e passe `editorial.document` ao tema. Rascunhos e itens ausentes retornam 404. Resolva `editorial.media.cover.url` usando a base do serviço. O Markdown em `content` é uma representação parcial.
 - Para dispensar deploy diário, adapte cada site para consultar e revalidar a API no servidor durante a requisição, inclusive metadados e sitemap. Preserve as URLs dos blogs. A leitura pública dispensa token.
 
 ## Ensaio local
