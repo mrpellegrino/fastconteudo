@@ -6,7 +6,7 @@ O FastConteúdo é um CMS para agentes de IA. Você escolhe o site, a pauta e o 
 
 Comece pelo [cadastro de sites e emissão de chaves](docs/como-usar.md#cadastrar-um-site-e-gerenciar-chaves). [Conecte sua IA com uma mensagem](docs/como-usar.md#conectar-minha-ia), [copie as instruções para o agente](docs/como-usar.md#orientar-a-ia-pelo-painel) e teste com uma pauta antes de configurar uma [rotina diária no Codex](docs/como-usar.md#preparar-a-rotina-diária). Para experimentar localmente, use o [painel](docs/como-usar.md#usar-o-painel), o [blog de demonstração](docs/como-usar.md#rodar-o-blog-de-demonstração) e os [quatro exemplos](docs/como-usar.md#escolher-o-formato-e-enviar-a-capa).
 
-[Primeiro post](#primeiro-post) · [Dependências](#dependências) · [MCP no Codex](#mcp-no-codex) · [Referência da API](docs/api.md) · [Deploy com Dokploy](docs/dokploy.md) · [Uso do projeto](#uso-do-projeto)
+[Primeiro post](#primeiro-post) · [Skill editorial](#skill-editorial-para-qualquer-blog) · [Dependências](#dependências) · [MCP no Codex](#mcp-no-codex) · [Referência da API](docs/api.md) · [Deploy com Dokploy](docs/dokploy.md) · [Uso do projeto](#uso-do-projeto)
 
 ## Como funciona
 
@@ -115,6 +115,55 @@ Abra [o blog local](http://127.0.0.1:3412/). Retire o post do ar e recarregue a 
 | Playwright e Google Chrome | Exercitam o painel em navegador real | Só para os testes de interface |
 
 O backend funciona sem servidor de banco separado, Redis ou armazenamento de objetos. O lowdb carrega o banco na memória e regrava o arquivo a cada alteração. Mantenha **um único processo de API por volume** e faça backup de `posts.json`, `sites.json` e `media/` juntos.
+
+## Skill editorial para qualquer blog
+
+A [`fastconteudo-editorial`](skills/fastconteudo-editorial/SKILL.md) transforma o nicho do blog em uma pauta, um artigo revisado, uma capa e uma miniatura. Funciona sem instalar o CMS para quem quer começar com um rascunho local. Com o FastConteúdo conectado, a IA também consulta o acervo, evita pautas repetidas e segue o formato do site.
+
+### Instalar no Codex
+
+Cole este pedido em uma conversa com o Codex.
+
+```text
+Instale a skill fastconteudo-editorial do repositório público
+https://github.com/mrpellegrino/fastconteudo
+usando a pasta skills/fastconteudo-editorial da branch main.
+```
+
+Para instalação manual, copie a [pasta inteira](skills/fastconteudo-editorial) para `$CODEX_HOME/skills/fastconteudo-editorial`. Com a configuração padrão, o arquivo principal fica em `~/.codex/skills/fastconteudo-editorial/SKILL.md`. Mantenha `agents`, `references` e `scripts` ao lado dele. Abra uma nova conversa e procure `$fastconteudo-editorial`.
+
+### Criar o primeiro artigo
+
+Informe apenas o nicho para deixar a escolha da pauta com a IA.
+
+```text
+$fastconteudo-editorial Meu nicho é mercado imobiliário.
+```
+
+O Codex prepara um rascunho local em Markdown, com título, resumo, seções, exemplos, fontes usadas e sugestões de SEO. Você também pode pedir só a arte de uma matéria já escrita.
+
+```text
+$fastconteudo-editorial Meu nicho é mercado imobiliário. Gere só a capa e a
+thumbnail para “O que observar na primeira visita a um apartamento”.
+```
+
+A [geração de imagens](skills/fastconteudo-editorial/references/capa-e-thumbnail.md) depende de um gerador no cliente de IA. O [exportador](skills/fastconteudo-editorial/scripts/preparar-imagens.mjs) usa Node.js 24 e `sharp` para preparar dois WebP. Sem medidas do tema, usa 1280 × 720 e 640 × 360. Se faltar `sharp`, execute `npm install --prefix . --no-save --no-package-lock sharp` dentro da pasta instalada da skill. Se faltar uma imagem necessária, a IA informa a pendência e suspende a publicação.
+
+### Publicar e agendar
+
+1. No painel, use [Conectar minha IA](docs/como-usar.md#conectar-minha-ia) para o site desejado. Escolha edição e publicação se quiser gravar. Guarde as credenciais fora dos pedidos.
+2. Teste primeiro com um rascunho local. Para publicar, indique o site cadastrado e autorize o envio das imagens e a publicação. **O upload torna a imagem pública mesmo em rascunho.**
+3. Em uma [tarefa agendada do Codex](docs/como-usar.md#preparar-a-rotina-diária), inclua o nicho, o ID do site, a frequência desejada e os limites de publicação. Configure o horário no agendador. No exemplo abaixo, troque o nicho e o site fictício `varanda` pelos do seu blog.
+
+```text
+$fastconteudo-editorial Meu nicho é jardinagem em apartamentos. Use apenas o
+site varanda pelo MCP do FastConteúdo. Publique no máximo um artigo por dia.
+Confira o acervo e os rascunhos. Se já houver artigo do dia, encerre.
+Autorizo o envio da capa e da miniatura e a publicação após verificar
+as fontes, validar o artigo e revisar a prévia. Informe a URL ou a pendência.
+```
+
+Nos [artigos estruturados](skills/fastconteudo-editorial/references/fastconteudo.md), a IA envia `media.cover` e `media.thumbnail` e verifica `validate_post` e `preview_post`. No Markdown simples, ela revisa localmente, usa `coverImage` e entrega a miniatura em arquivo separado. O tema do blog determina como as imagens aparecem.
 
 ## MCP no Codex
 
@@ -231,4 +280,4 @@ npm --prefix frontend run test:production
 
 Você pode baixar o FastConteúdo, instalar uma instância no seu servidor e adaptá-la para publicar nos seus próprios blogs. O repositório contém o software, exemplos e documentação. Cada instalação usa credenciais, imagens e textos próprios.
 
-O FastConteúdo é distribuído sob a [licença ISC](LICENSE), aplicada ao código da raiz, backend, frontend e MCP. As dependências de terceiros mantêm suas próprias licenças.
+O FastConteúdo é distribuído sob a [licença ISC](LICENSE), aplicada ao código da raiz, backend, frontend, MCP e à skill editorial. As dependências de terceiros mantêm suas próprias licenças.

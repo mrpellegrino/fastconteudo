@@ -1,0 +1,4 @@
+interface:
+  display_name: "FastConteúdo Editorial"
+  short_description: "Crie e revise artigos com SEO, capa e thumbnail por nicho"
+  default_prompt: "Use $fastconteudo-editorial para criar um artigo com capa e thumbnail sobre o nicho que eu informar."
