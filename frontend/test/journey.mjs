@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { withPanel } from './panel-session.mjs';
+import { checkSiteManagement } from './site-management.mjs';
 
 async function seedEditorial(page, base, token) {
   async function send(path, method, body) {
@@ -20,7 +21,7 @@ async function seedEditorial(page, base, token) {
     return result;
   }
 
-  async function image(width, height, alt) {
+  async function image(width, height, alt, site = 'biddinghand') {
     const base64 = await page.evaluate(
       ([w, h]) => {
         const canvas = document.createElement('canvas');
@@ -33,7 +34,7 @@ async function seedEditorial(page, base, token) {
       },
       [width, height],
     );
-    const { url } = await send('media', 'POST', { base64 });
+    const { url } = await send('media?site=' + site, 'POST', { base64 });
     return { url, width, height, alt, decorative: !alt };
   }
 
@@ -110,7 +111,7 @@ async function seedEditorial(page, base, token) {
       solution: 'Consulte os dados no PontoK.',
       sources: [{ label: 'Suporte', url: 'https://pontok.app.br/suporte' }],
     },
-    media: { cover: await image(1200, 800, '') },
+    media: { cover: await image(1200, 800, '', 'pontok') },
   });
   await send('posts/pontok/radar-teste/editorial', 'PUT', {
     format: 'pontok-radar-v1',
@@ -259,6 +260,9 @@ async function checkMountedPanel(page, base, token) {
   assert.equal(await page.locator('a.brand').evaluate(link => link.href), mount + '/');
   await page.getByLabel('Chave de acesso').fill(token);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await page.getByRole('button', { name: 'Gerenciar sites' }).click();
+  assert.equal(await page.getByRole('dialog').getByLabel('URL', { exact: true }).inputValue(), mount + '/api/v1/posts?site=pontok');
+  await page.getByRole('button', { name: 'Fechar', exact: true }).click();
   await page.getByRole('button', { name: 'BiddingHand' }).click();
   const card = page.locator('.post-card').filter({ hasText: 'Como organizar pedidos?' });
   await card.getByRole('img', { name: 'Miniatura de teste' }).evaluate(image => image.decode());
@@ -276,6 +280,10 @@ test('Painel: saúde, publicação, prévia de três formatos e responsividade',
     await page
       .getByRole('heading', { name: 'O próximo post começa aqui' })
       .waitFor();
+    const apiKey = await checkSiteManagement(page, base, checkWidths);
+    const url = base + '/api/v1/posts/pontok/teste-no-painel';
+    const read = () => fetch(url, { headers: { Authorization: 'Bearer ' + apiKey } });
+    assert.equal((await fetch(url)).status, 401);
     await page.getByLabel('Slug', { exact: true }).fill('teste-no-painel');
     await page.getByLabel('Título', { exact: true }).fill('Criado no painel');
     await page.getByLabel('Resumo', { exact: true }).fill('Resumo de teste');
@@ -290,28 +298,19 @@ test('Painel: saúde, publicação, prévia de três formatos e responsividade',
         exact: true,
       })
       .waitFor();
-    assert.equal(
-      (await fetch(`${base}/api/v1/posts/pontok/teste-no-painel`)).status,
-      404,
-    );
+    assert.equal((await read()).status, 404);
     await page.getByRole('button', { name: 'Publicar', exact: true }).click();
     await page
       .getByText('Post publicado e disponível na API.', { exact: true })
       .waitFor();
-    assert.equal(
-      (await fetch(`${base}/api/v1/posts/pontok/teste-no-painel`)).status,
-      200,
-    );
+    assert.equal((await read()).status, 200);
     await page
       .getByRole('button', { name: 'Retirar do ar', exact: true })
       .click();
     await page
-      .getByText('Post retirado da API pública.', { exact: true })
+      .getByText('Post retirado da API de leitura.', { exact: true })
       .waitFor();
-    assert.equal(
-      (await fetch(`${base}/api/v1/posts/pontok/teste-no-painel`)).status,
-      404,
-    );
+    assert.equal((await read()).status, 404);
     await checkWidths(page);
     await checkEditorial(page, base, token);
     if (process.env.FASTCONTEUDO_TEST_SAME_ORIGIN === '1') {

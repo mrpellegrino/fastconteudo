@@ -10,6 +10,7 @@ if (!base || !token)
   throw new Error(
     'Configure FASTCONTEUDO_URL e FASTCONTEUDO_TOKEN no ambiente do MCP.',
   );
+if (!URL.canParse(base)) throw new Error('Confira FASTCONTEUDO_URL.');
 const target = new URL(base);
 if (
   target.protocol !== 'https:' &&
@@ -29,7 +30,15 @@ if (
   throw new Error('Informe a origem do serviço ou seu caminho /fastconteudo/.');
 if (!target.pathname.endsWith('/')) target.pathname += '/';
 const server = new McpServer({ name: 'fastconteudo', version: '0.1.0' });
-const site = z.enum(['pontok', 'biddinghand']);
+const siteId = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const fixedSite = process.env.FASTCONTEUDO_SITE;
+if (fixedSite && !siteId.safeParse(fixedSite).success)
+  throw new Error('Identificador inválido em FASTCONTEUDO_SITE.');
+const site = fixedSite ? z.literal(fixedSite).default(fixedSite) : siteId;
 const format = z.enum(['pontok-v1', 'biddinghand-v1', 'pontok-radar-v1']);
 const slug = z
   .string()
@@ -132,7 +141,7 @@ server.registerTool(
   'publish_post',
   {
     description:
-      'Publica explicitamente um post revisado na API pública. Executar somente quando a tarefa autorizar a publicação.',
+      'Publica um post revisado para os leitores da API do site. Executar somente quando a tarefa autorizar a publicação.',
     inputSchema: key,
     annotations: { destructiveHint: true, idempotentHint: true },
   },
@@ -141,7 +150,7 @@ server.registerTool(
 server.registerTool(
   'unpublish_post',
   {
-    description: 'Retira um post da API pública, preservando seu texto.',
+    description: 'Retira um post da API do site, preservando seu texto.',
     inputSchema: key,
     annotations: { destructiveHint: true, idempotentHint: true },
   },
@@ -154,8 +163,9 @@ server.registerTool(
   'upload_image',
   {
     description:
-      'Envia PNG, JPEG ou WebP de até 5 MB. Passe filename do diretório local mcp/uploads (ou FASTCONTEUDO_IMAGE_DIR), ou base64. Retorna url, width, height. A imagem é pública mesmo em rascunho.',
+      'Envia PNG, JPEG ou WebP de até 5 MB. Passe filename do diretório local mcp/uploads (ou FASTCONTEUDO_IMAGE_DIR), ou base64. Com secret individual, informe site ou configure FASTCONTEUDO_SITE. Retorna url, width, height. A imagem é pública mesmo em rascunho.',
     inputSchema: {
+      site: fixedSite ? site : siteId.optional(),
       filename: z
         .string()
         .max(200)
@@ -164,7 +174,7 @@ server.registerTool(
       base64: z.string().min(1).max(7000000).optional(),
     },
   },
-  async ({ filename, base64 }) => {
+  async ({ site, filename, base64 }) => {
     const fail = (text) => ({
       isError: true,
       content: [{ type: 'text', text }],
@@ -188,7 +198,9 @@ server.registerTool(
         );
       }
     }
-    return call('/admin/media', 'POST', { base64 });
+    return call(site ? `/admin/media?site=${site}` : '/admin/media', 'POST', {
+      base64,
+    });
   },
 );
 server.registerTool(

@@ -1,4 +1,5 @@
 import { Type } from 'class-transformer';
+import { SiteIdDto } from '../../../sites/presentation/dtos/site.dto';
 import type { Editorial } from './editorial.dto';
 import {
   IsArray,
@@ -14,8 +15,7 @@ import {
   ArrayMaxSize,
 } from 'class-validator';
 
-export class PostKeyDto {
-  @IsIn(['pontok', 'biddinghand']) site!: string;
+export class PostKeyDto extends SiteIdDto {
   @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/) @MaxLength(160) slug!: string;
 }
 export class SavePostDto {
@@ -31,8 +31,7 @@ export class SavePostDto {
   @MaxLength(50, { each: true })
   tags!: string[];
 }
-export class ListPostsDto {
-  @IsIn(['pontok', 'biddinghand']) site!: string;
+export class ListPostsDto extends SiteIdDto {
   @IsOptional()
   @IsIn(['pontok-v1', 'pontok-radar-v1', 'biddinghand-v1', 'markdown'])
   format?: Editorial['format'] | 'markdown';

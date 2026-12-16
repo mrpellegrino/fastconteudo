@@ -31,9 +31,9 @@ export class SaveEditorialUseCase {
       });
     const editorial = parsed.data;
     const matchingSite =
-      input.key.site === 'pontok'
-        ? editorial.format.startsWith('pontok-')
-        : editorial.format === 'biddinghand-v1';
+      (input.key.site !== 'pontok' || editorial.format.startsWith('pontok-')) &&
+      (input.key.site !== 'biddinghand' ||
+        editorial.format === 'biddinghand-v1');
     if (
       !matchingSite ||
       ('slug' in editorial.document &&

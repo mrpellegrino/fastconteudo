@@ -1,5 +1,5 @@
 import type { useContent } from '../hooks/useContent'
-import { apiUrl } from '../services/api'
+import { apiUrl } from '../../../common/http'
 import { EditorialPreview } from './EditorialPreview'
 export function PostEditor({ model }: { model: ReturnType<typeof useContent> }) {
   const { form, setForm, busy } = model

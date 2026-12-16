@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { apiUrl } from '../services/api'
+import { apiUrl } from '../../../common/http'
 import { dateLabel, features } from '../utils/editorial'
 import type {
   BiddingHandArticle, BiddingHandSection, Credit, EditorialImage, Feature,

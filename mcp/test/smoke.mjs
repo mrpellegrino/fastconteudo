@@ -8,7 +8,11 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-test('MCP SDK: listar ferramentas, salvar, ler, publicar e enviar imagem', async () => {
+
+const sampleImage =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWVQAAAAASUVORK5CYII=';
+
+test('MCP SDK: credenciais por site, publicação, formatos e imagens', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'fastconteudo-mcp-'));
   const token = randomBytes(32).toString('hex');
   const port = 19000 + Math.floor(Math.random() * 20000);
@@ -19,21 +23,47 @@ test('MCP SDK: listar ferramentas, salvar, ler, publicar e enviar imagem', async
       ...process.env,
       ADMIN_TOKEN: token,
       DATA_DIR: directory,
+      HOST: '127.0.0.1',
       PORT: String(port),
     },
     stdio: 'ignore',
   });
-  const transport = new StdioClientTransport({
-    command: process.execPath,
-    args: [resolve('src/server.mjs')],
-    env: {
-      ...process.env,
-      FASTCONTEUDO_URL: base + '/fastconteudo/',
-      FASTCONTEUDO_TOKEN: token,
-      FASTCONTEUDO_IMAGE_DIR: directory,
-    },
-  });
-  const client = new Client({ name: 'fastconteudo-test', version: '1.0.0' });
+  const clients = [];
+  async function connect(credential, fixedSite) {
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [resolve('src/server.mjs')],
+      env: {
+        FASTCONTEUDO_URL: base + '/fastconteudo/',
+        FASTCONTEUDO_TOKEN: credential,
+        FASTCONTEUDO_IMAGE_DIR: directory,
+        ...(fixedSite && { FASTCONTEUDO_SITE: fixedSite }),
+      },
+    });
+    const client = new Client({ name: 'fastconteudo-test', version: '1.0.0' });
+    clients.push(client);
+    await client.connect(transport);
+    return client;
+  }
+  async function manageSite(path, body) {
+    const response = await fetch(base + '/admin/sites' + path, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+    assert.ok(response.ok, `Gestão de site retornou HTTP ${response.status}`);
+    const result = await response.json();
+    assert.ok(result.apiKey && result.site.hasApiKey);
+    return result;
+  }
+  function readPosts(path, apiKey) {
+    return fetch(base + '/fastconteudo/api/v1/posts' + path, {
+      headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
+    });
+  }
   try {
     let ready = false;
     for (let attempt = 0; attempt < 100; attempt++) {
@@ -46,8 +76,10 @@ test('MCP SDK: listar ferramentas, salvar, ler, publicar e enviar imagem', async
       await delay(100);
     }
     assert.ok(ready, 'API deve iniciar');
-    await client.connect(transport);
+    const client = await connect(token);
     assert.equal((await client.listTools()).tools.length, 7);
+    const pk = await manageSite('/pontok/rotate', { key: 'apiKey' });
+    const bh = await manageSite('/biddinghand/rotate', { key: 'apiKey' });
     const key = { site: 'pontok', slug: 'teste-mcp' };
     const saved = await client.callTool({
       name: 'save_post',
@@ -59,19 +91,14 @@ test('MCP SDK: listar ferramentas, salvar, ler, publicar e enviar imagem', async
       },
     });
     assert.ok(!saved.isError);
-    assert.equal(
-      (await fetch(`${base}/api/v1/posts/pontok/teste-mcp`)).status,
-      404,
-    );
+    assert.equal((await readPosts('/pontok/teste-mcp', pk.apiKey)).status, 404);
     const published = await client.callTool({
       name: 'publish_post',
       arguments: key,
     });
     assert.ok(!published.isError);
-    assert.equal(
-      (await fetch(`${base}/api/v1/posts/pontok/teste-mcp`)).status,
-      200,
-    );
+    assert.equal((await readPosts('/pontok/teste-mcp')).status, 401);
+    assert.equal((await readPosts('/pontok/teste-mcp', pk.apiKey)).status, 200);
     assert.ok(
       !(await client.callTool({ name: 'get_post', arguments: key })).isError,
     );
@@ -92,28 +119,15 @@ test('MCP SDK: listar ferramentas, salvar, ler, publicar e enviar imagem', async
       ).isError,
     );
     assert.ok(
-      !(
-        await client.callTool({
-          name: 'upload_image',
-          arguments: {
-            base64:
-              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWVQAAAAASUVORK5CYII=',
-          },
-        })
-      ).isError,
-    );
-    assert.ok(
       !(await client.callTool({ name: 'unpublish_post', arguments: key }))
         .isError,
     );
     const nativeKey = { site: 'biddinghand', slug: 'guia-editorial' };
     const image = await client.callTool({
       name: 'upload_image',
-      arguments: {
-        base64:
-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWVQAAAAASUVORK5CYII=',
-      },
+      arguments: { base64: sampleImage },
     });
+    assert.ok(!image.isError);
     const imageUrl = JSON.parse(image.content[0].text).url;
     const filename = 'teste-local.png';
     const png = await (await fetch(base + imageUrl)).arrayBuffer();
@@ -209,15 +223,13 @@ test('MCP SDK: listar ferramentas, salvar, ler, publicar e enviar imagem', async
         .isError,
     );
     assert.deepEqual(
-      (
-        await (
-          await fetch(`${base}/api/v1/posts/biddinghand/guia-editorial`)
-        ).json()
-      ).editorial,
+      (await (await readPosts('/biddinghand/guia-editorial', bh.apiKey)).json())
+        .editorial,
       native,
     );
+    assert.equal((await readPosts('?site=biddinghand')).status, 401);
     const listing = await (
-      await fetch(`${base}/api/v1/posts?site=biddinghand`)
+      await readPosts('?site=biddinghand', bh.apiKey)
     ).json();
     assert.equal('editorial' in listing.data[0], false);
     assert.equal(listing.data[0].format, native.format);
@@ -257,8 +269,119 @@ test('MCP SDK: listar ferramentas, salvar, ler, publicar e enviar imagem', async
       arguments: { site: 'pontok', format: 'pontok-radar-v1' },
     });
     assert.equal(JSON.parse(radarList.content[0].text).meta.total, 1);
+
+    const site = 'meu-blog-42';
+    const created = await manageSite('', {
+      id: site,
+      name: 'Meu blog',
+      origins: [],
+    });
+    assert.equal(created.site.id, site);
+    assert.ok(
+      created.secret &&
+        created.site.hasSecret &&
+        created.secret !== created.apiKey,
+    );
+    const writer = await connect(created.secret);
+    const scoped = await connect(token, site);
+    for (const caller of [writer, scoped]) {
+      for (const [name, args] of [
+        ['list_posts', { site: 'biddinghand' }],
+        ['get_post', nativeKey],
+        ['publish_post', key],
+        ['upload_image', { site: 'pontok', filename }],
+      ]) {
+        assert.ok(
+          (await caller.callTool({ name, arguments: args })).isError,
+          name,
+        );
+      }
+    }
+    for (const invalid of [
+      '',
+      'A',
+      'dois--hifens',
+      'x'.repeat(65),
+      '../pontok',
+    ]) {
+      const attempt = await client.callTool({
+        name: 'list_posts',
+        arguments: { site: invalid },
+      });
+      assert.ok(attempt.isError);
+    }
+    assert.ok(
+      (await writer.callTool({ name: 'upload_image', arguments: { filename } }))
+        .isError,
+    );
+    const uploaded = await writer.callTool({
+      name: 'upload_image',
+      arguments: { site, filename },
+    });
+    assert.ok(!uploaded.isError);
+    const cover = JSON.parse(uploaded.content[0].text);
+    const picture = await fetch(base + '/fastconteudo' + cover.url);
+    assert.equal(picture.status, 200);
+    assert.equal(
+      Buffer.from(await picture.arrayBuffer()).toString('base64'),
+      sampleImage,
+    );
+
+    const scopedWriter = await connect(created.secret, site);
+    const scopedUpload = await scopedWriter.callTool({
+      name: 'upload_image',
+      arguments: { base64: sampleImage },
+    });
+    assert.ok(!scopedUpload.isError);
+    assert.deepEqual(JSON.parse(scopedUpload.content[0].text), cover);
+    const slug = key.slug;
+    const draft = await writer.callTool({
+      name: 'save_post',
+      arguments: {
+        site,
+        slug,
+        title: 'Outro site',
+        excerpt: 'Resumo',
+        content: 'Conteúdo separado',
+        coverImage: cover.url,
+      },
+    });
+    assert.ok(!draft.isError);
+    const path = `/${site}/${slug}`;
+    assert.equal((await readPosts(path, created.apiKey)).status, 404);
+    const reader = await connect(created.apiKey, site);
+    const denied = await reader.callTool({
+      name: 'publish_post',
+      arguments: { slug },
+    });
+    assert.ok(denied.isError);
+    assert.equal((await readPosts(path, created.apiKey)).status, 404);
+    const publish = await scopedWriter.callTool({
+      name: 'publish_post',
+      arguments: { slug },
+    });
+    assert.ok(!publish.isError);
+    for (const route of [path, `?site=${site}`]) {
+      assert.equal((await readPosts(route)).status, 401);
+      for (const wrongKey of [created.secret, pk.apiKey]) {
+        assert.ok(
+          [401, 403].includes((await readPosts(route, wrongKey)).status),
+        );
+      }
+    }
+    const post = await (await readPosts(path, created.apiKey)).json();
+    assert.equal(post.content, 'Conteúdo separado');
+    assert.equal(post.coverImage, cover.url);
+    const posts = await (
+      await readPosts(`?site=${site}`, created.apiKey)
+    ).json();
+    assert.deepEqual(
+      posts.data.map((p) => p.site),
+      [site],
+    );
+    assert.equal((await readPosts('/pontok/teste-mcp', pk.apiKey)).status, 404);
   } finally {
-    await client.close();
+    await Promise.allSettled(clients.map((client) => client.close()));
     if (backend.exitCode === null) {
       const exit = new Promise((resolve) => backend.once('exit', resolve));
       backend.kill();

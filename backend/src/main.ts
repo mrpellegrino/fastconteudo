@@ -1,11 +1,13 @@
 import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import type { CorsOptionsCallback } from '@nestjs/common/interfaces/external/cors-options.interface';
 import express from 'express';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { resolve } from 'node:path';
 import { AppModule } from './app.module';
+import { SiteAccess } from './modules/sites/authorization/site-access';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bodyParser: false });
@@ -42,10 +44,45 @@ async function bootstrap() {
       legacyHeaders: false,
     }),
   );
-  app.enableCors({
-    origin: (process.env.CORS_ORIGINS ?? 'http://localhost:3411').split(','),
-    methods: ['GET', 'POST', 'PUT'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+  app.use(
+    ['/admin', '/api/v1/posts'],
+    (
+      _req: express.Request,
+      res: express.Response,
+      next: express.NextFunction,
+    ) => {
+      res.setHeader('Cache-Control', 'private, no-store');
+      next();
+    },
+  );
+  const sites = app.get(SiteAccess);
+  app.use(
+    '/api/v1/posts',
+    rateLimit({
+      windowMs: 60_000,
+      limit: 120,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      skipSuccessfulRequests: true,
+      requestWasSuccessful: (_req, res) => res.statusCode !== 401,
+    }),
+  );
+  const panelOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:3411')
+    .split(',')
+    .map((value) => value.trim());
+  app.enableCors((req: express.Request, callback: CorsOptionsCallback) => {
+    const reader = req.path.match(
+      /^\/api\/v1\/posts(?:\/([^/]+)\/[^/]+)?\/?$/i,
+    );
+    const site = reader?.[1] ?? req.query.site;
+    const origins = reader
+      ? sites.origins(typeof site === 'string' ? site : '')
+      : panelOrigins;
+    callback(null, {
+      origin: origins,
+      methods: reader ? ['GET'] : ['GET', 'POST', 'PUT'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
+    });
   });
   app.useGlobalPipes(
     new ValidationPipe({

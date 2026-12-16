@@ -43,3 +43,22 @@ instalar o serviço no Dokploy. Consulte o [guia](dokploy.md).
 
 Configuração local preparada por scripts/setup.mjs sem expor a chave. Não há posts
 reais importados. Os testes limpam seus diretórios temporários.
+
+## Cadastro de sites e chaves individuais em 16/12/2026
+
+O mantenedor solicitou gestão pelo painel, atualização do GitHub e implantação da
+versão em sua VPS. Base `219d0a1`, [contrato v2](fundacao.md), nove regras
+permanentes e frontend da Fábrica LDR, com as mesmas exceções do projeto.
+
+- Administração de sites com emissão, rotação e revogação conjunta ou por função.
+  O painel não salva chaves no armazenamento do navegador.
+- Migração de posts v1 e v2 para v3. Inicialização testada com cadastro incompleto
+  e inválido, com interrupção antes de servir os dados.
+- HTTP entre três sites com rascunhos, publicados, origens permitidas, credenciais
+  cruzadas, alterações simultâneas e reinício. MCP com Secret e site fixo ou variável.
+- Chrome em desenvolvimento e em produção local. A cópia das chaves foi conferida
+  em uma área de transferência simulada. A prévia a 320 px conferiu 100 documentos,
+  2.882 trechos, 392 intertítulos e 92 capas. Dados e imagens reais ficaram fora do Git.
+
+A validação dos blogs usa cópias de ensaio. Conectar os sites e alterar as tarefas
+agendadas continuam fora desta entrega.

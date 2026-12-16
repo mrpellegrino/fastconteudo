@@ -1,6 +1,6 @@
 import type { PostSummary } from '../utils/types'
 import type { useContent } from '../hooks/useContent'
-import { apiUrl } from '../services/api'
+import { apiUrl } from '../../../common/http'
 import { dateLabel } from '../utils/editorial'
 
 export function PostCard({ post, model }: { post: PostSummary; model: ReturnType<typeof useContent> }) {

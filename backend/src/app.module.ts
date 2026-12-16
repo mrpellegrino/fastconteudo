@@ -7,9 +7,10 @@ import {
 } from './common/authorization';
 import { PostsModule } from './modules/posts/posts.module';
 import { MediaModule } from './modules/media/media.module';
+import { SitesModule } from './modules/sites/sites.module';
 
 @Module({
-  imports: [PostsModule, MediaModule],
+  imports: [PostsModule, MediaModule, SitesModule],
   controllers: [AppController],
   providers: [
     AuthorizationService,

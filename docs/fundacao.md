@@ -1,10 +1,10 @@
-# Fundação — contrato v1
+# Fundação — contrato v2
 
 Base: geradores oficiais Nest CLI 11 e create-vite React TypeScript, Node 24.14,
 npm e lockfiles separados. As opções --no-observe/--skip-skills não existem no CLI
 obtido; scaffold gerado sem integrações extras.
 
-Componentes: backend NestJS por domínio posts e media; frontend por feature content;
+Componentes: backend NestJS por domínio posts, sites e media; frontend por feature content e sites;
 mcp adaptador stdio que fala com a API HTTP. Backend também serve o painel compilado
 em produção, num único container. Codex executa o adaptador localmente.
 
@@ -18,10 +18,14 @@ enterprise-error-handling não ativadas; HTTP de erro padrão Nest, listas `{dat
 O README e docs/editorial/contrato.md descrevem HTTP, MCP, os três formatos
 editoriais e o formato Markdown. Admin exige Bearer,
 site e slug compõem a identidade. PUT idempotente substitui conteúdo e salva rascunho;
-POST publish/unpublish altera visibilidade explicitamente. Dois sites admitidos.
+POST publish/unpublish altera visibilidade explicitamente. O operador gerencia os sites
+em `/admin/sites`. A autorização central usa as políticas de cada módulo. Cada site
+tem uma API Key de leitura de publicados e um Secret de edição. O ADMIN_TOKEN global
+continua no painel. Veja a [decisão sobre credenciais](decisions/002-acesso-por-site.md).
 Sem exclusão nesta fundação. Imagens PNG/JPEG/WebP verificadas por assinatura, até 5 MB.
 
-O lowdb usa JSON v2 e diretório media. Consulte as migrações 001 e 002 em backend/migrations.
+O lowdb usa posts.json v3, sites.json v1 e diretório media. Consulte as
+[migrações](../backend/migrations).
 Instância única, volume persistente obrigatório. Falhas de escrita devolvem erro e
 restauram estado em memória. Dados existentes não são sobrescritos na inicialização.
 

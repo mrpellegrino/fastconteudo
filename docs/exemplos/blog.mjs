@@ -1,9 +1,12 @@
-// Demonstração de leitura pública com Node 24. Execute a partir da raiz.
-// node docs/exemplos/blog.mjs pontok http://127.0.0.1:3410/
+// Defina FASTCONTEUDO_API_KEY apenas no ambiente do servidor com Node 24.
+// node docs/exemplos/blog.mjs meu-blog http://127.0.0.1:3410/
 import { createServer } from 'node:http'
 
 const [site = 'pontok', endereco = 'http://127.0.0.1:3410/'] = process.argv.slice(2)
-if (!['pontok', 'biddinghand'].includes(site)) throw Error('Canal inválido.')
+if (site.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(site)) throw Error('Site inválido.')
+const apiKey = process.env.FASTCONTEUDO_API_KEY
+if (!apiKey?.trim()) throw Error('Configure FASTCONTEUDO_API_KEY no servidor do blog.')
+if (!URL.canParse(endereco)) throw Error('Confira a URL base da API.')
 const base = new URL(endereco)
 const local = ['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname)
 if (base.protocol !== 'https:' && !(local && base.protocol === 'http:')) {
@@ -65,6 +68,7 @@ createServer(async (req, res) => {
       ? `api/v1/posts/${site}/${slug}`
       : `api/v1/posts?site=${site}&page=${numero}&pageSize=10`
     const resposta = await fetch(new URL(caminho, base), {
+      headers: { Authorization: `Bearer ${apiKey}` },
       redirect: 'error', signal: AbortSignal.timeout(5000), cache: 'no-store',
     })
     if (resposta.status === 404 && slug) return pagina(res, 404, 'Post indisponível', '')

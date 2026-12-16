@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="790" viewBox="0 0 1120 790" role="img" aria-labelledby="title desc">
   <title id="title">FastConteúdo, do rascunho ao blog</title>
-  <desc id="desc">O Codex usa o MCP local. O MCP e o painel React usam a API administrativa com chave. O servidor NestJS persiste documentos no lowdb e imagens em disco. Os blogs consultam a API pública e as imagens via HTTP. O GitHub e o Dokploy ficam no fluxo de atualização do software.</desc>
+  <desc id="desc">O painel cadastra sites e emite chaves. O Codex usa o Secret do site pelo MCP. O servidor NestJS persiste documentos e registros de sites no volume, junto com as imagens. Cada blog usa sua API Key no servidor para consultar os posts publicados. As imagens têm URLs públicas. O GitHub e o Dokploy atualizam o software.</desc>
   <defs>
     <style>
       text { font-family: "Segoe UI", Arial, sans-serif; fill: #163e36; }
@@ -41,11 +41,11 @@
     <rect width="35" height="29" rx="5"/><path d="M0 9h35M12 9v20M18 16h10M18 22h6"/>
   </g>
   <text x="842" y="116" class="name">Painel React</text>
-  <text x="793" y="153" class="detail">Revisão e publicação manual</text>
+  <text x="793" y="153" class="detail">Sites, chaves e publicação</text>
   <path d="M926 182V242" class="line" marker-end="url(#arrow)"/>
   <path d="M573 182V242" class="line" marker-end="url(#arrow)"/>
-  <text x="588" y="217" class="note">Com chave</text>
-  <text x="941" y="217" class="note">Com chave</text>
+  <text x="588" y="217" class="note">Secret do site</text>
+  <text x="941" y="217" class="note">ADMIN_TOKEN</text>
 
   <rect x="38" y="250" width="1044" height="177" rx="19" fill="#123e35"/>
   <g transform="translate(65 277)">
@@ -54,7 +54,7 @@
   </g>
   <text x="124" y="307" font-size="30" font-weight="700" class="white">FastConteúdo</text>
   <text x="344" y="306" font-size="20" class="white">API NestJS  ·  porta 3410</text>
-  <text x="1054" y="305" text-anchor="end" class="mono mint">/admin/posts  ·  /admin/media</text>
+  <text x="1054" y="305" text-anchor="end" class="mono mint">/admin/sites · /admin/posts · /admin/media</text>
   <path d="M66 338H1054" stroke="#477068" stroke-width="1.5"/>
   <g transform="translate(69 363)" fill="none" stroke="#dbf6ac" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M0 0h16l8 8v22H0zM16 0v9h8M6 15h12M6 22h9"/>
@@ -74,7 +74,7 @@
   <text x="211" y="478" class="note">JSON</text>
   <text x="543" y="478" class="note">Arquivos</text>
   <path d="M756 517V436" class="line" marker-end="url(#arrow)"/>
-  <text x="771" y="478" class="note">GET</text>
+  <text x="771" y="478" class="note">API Key</text>
   <path d="M866 427V508" class="line" marker-end="url(#arrow)"/>
   <text x="882" y="478" class="note">Posts e imagens</text>
 
@@ -85,17 +85,17 @@
     <ellipse cx="15" cy="6" rx="15" ry="6"/><path d="M0 6v22c0 8 30 8 30 0V6M0 17c0 8 30 8 30 0"/>
   </g>
   <text x="110" y="604" class="name">lowdb</text>
-  <text x="64" y="641" class="mono">/data/posts.json</text>
+  <text x="64" y="641" class="mono">posts.json · sites.json</text>
   <g class="icon" transform="translate(382 579)">
     <rect width="34" height="29" rx="5"/><circle cx="24" cy="9" r="3"/><path d="m1 23 10-11 9 10 6-5 8 8"/>
   </g>
   <text x="432" y="604" class="name">Imagens</text>
   <text x="381" y="641" class="mono">/data/media/</text>
   <rect x="710" y="517" width="372" height="156" rx="16" fill="#e0f5b9" stroke="#bdd799"/>
-  <text x="734" y="551" class="label">03  /  LEITURA PÚBLICA</text>
+  <text x="734" y="551" class="label">03  /  LEITURA POR SITE</text>
   <text x="734" y="593" class="name">Seus blogs</text>
-  <text x="734" y="624" class="detail">Consultam a API sem chave</text>
-  <text x="734" y="650" class="detail">e exibem o próprio layout.</text>
+  <text x="734" y="624" class="detail">O servidor consulta os posts.</text>
+  <text x="734" y="650" class="detail">As imagens têm URLs públicas.</text>
 
   <path d="M39 703H1081" stroke="#bfd3c8" stroke-dasharray="6 5" stroke-width="2"/>
   <text x="40" y="753" class="label">ATUALIZAÇÃO DO CÓDIGO</text>

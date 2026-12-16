@@ -1,14 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Header,
-  Param,
-  Post,
-  Put,
-  Query,
-} from '@nestjs/common';
-import { Public } from '../../../../common/authorization';
+import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { SavePostUseCase } from '../../application/use-cases/save-post.usecase';
 import { ReadPostUseCase } from '../../application/use-cases/read-post.usecase';
 import { ListPostsUseCase } from '../../application/use-cases/list-posts.usecase';
@@ -49,20 +39,17 @@ export class PostsController {
     return this.publish.execute({ key, publish: false });
   }
 }
-@Public()
 @Controller('api/v1/posts')
-export class PublicPostsController {
+export class PublishedPostsController {
   constructor(
     private readonly read: ReadPostUseCase,
     private readonly list: ListPostsUseCase,
   ) {}
   @Get()
-  @Header('Cache-Control', 'public, max-age=0, must-revalidate')
   listPosts(@Query() query: ListPostsDto) {
     return this.list.execute({ query, publicOnly: true });
   }
   @Get(':site/:slug')
-  @Header('Cache-Control', 'public, max-age=0, must-revalidate')
   readPost(@Param() key: PostKeyDto) {
     return this.read.execute({ key, publicOnly: true });
   }

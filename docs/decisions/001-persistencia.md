@@ -17,7 +17,8 @@ Autenticação: chave de serviço Bearer em variável de ambiente, mínimo 32 ca
 comparação em tempo constante, no lugar de login JWT/sessão. Exceção local à regra
 backend-security, adequada ao único operador e ao cliente MCP sem usuário interativo.
 Painel mantém chave somente em memória. Não há senhas de usuário armazenadas.
-Autorização central nega por padrão; somente saúde, leitura publicada e mídia são públicas.
+A leitura pública prevista na primeira versão foi substituída pela
+[autorização por site](002-acesso-por-site.md). Saúde e mídia seguem públicas.
 Rotacionar chave trocando ADMIN_TOKEN e reiniciando; usar HTTPS na implantação.
 
 Limites: banco inteiro em memória e reescrito a cada alteração; único processo escritor;

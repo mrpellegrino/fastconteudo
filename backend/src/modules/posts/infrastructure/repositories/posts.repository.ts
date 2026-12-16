@@ -19,17 +19,20 @@ export class PostsRepository implements OnModuleInit {
     await mkdir(directory, { recursive: true });
     this.database = new Low(
       new JSONFile<Database>(join(directory, 'posts.json')),
-      { schemaVersion: 2, posts: [] },
+      { schemaVersion: 3, posts: [] },
     );
     await this.database.read();
     if (
-      ![1, 2].includes(this.database.data.schemaVersion) ||
+      ![1, 2, 3].includes(this.database.data.schemaVersion) ||
       !Array.isArray(this.database.data.posts)
     )
       throw new Error('Versão de banco incompatível.');
-    // v2 conserva as linhas v1 e impede abertura por um binário que perde campos editoriais.
-    this.database.data.schemaVersion = 2;
+    // O servidor v2 rejeita o arquivo v3 em vez de publicar os posts sem autenticação.
+    this.database.data.schemaVersion = 3;
     await this.database.write();
+  }
+  siteIds(): Set<string> {
+    return new Set(this.database.data.posts.map((post) => post.site));
   }
   async all(): Promise<Post[]> {
     await this.queue;

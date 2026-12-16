@@ -1,8 +1,7 @@
 import type { EditorialMedia, NativeEditorial } from './editorial'
 
-export type Site = 'pontok' | 'biddinghand'
 export interface PostInput { title: string; excerpt: string; content: string; tags: string[]; coverImage?: string; editorial?: NativeEditorial }
-export interface Post extends PostInput { site: Site; slug: string; status: 'draft' | 'published'; updatedAt: string; publishedAt: string | null }
+export interface Post extends PostInput { site: string; slug: string; status: 'draft' | 'published'; updatedAt: string; publishedAt: string | null }
 export type PostSummary = Omit<Post, 'content' | 'editorial'> & {
   format?: NativeEditorial['format'] | 'markdown'
   editorialDate?: string
